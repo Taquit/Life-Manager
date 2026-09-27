@@ -16,21 +16,22 @@ import { ThemeTokens, Radii } from '@/constants/theme';
 import { categoriesApi, getApiErrorMessage } from '@/services/api';
 
 const CATEGORY_COLORS = [
-  '#FF9142', // Alimentación
-  '#4D9EFF', // Transporte
-  '#FFD23F', // Servicios
-  '#E14FFF', // Entretenimiento
-  '#FF6FB3', // Salud
-  '#2DE1C2', // Hogar
-  '#9B6BFF', // Compras
-  '#8B82B8', // Otros
-  '#39FFC4', // Nómina
+  '#FF9142', // Alimentacion
+  '#6B9BD1', // Transporte
+  '#FFB84D', // Servicios
+  '#E75A94', // Entretenimiento
+  '#A8D5BA', // Salud
+  '#6B9BD1', // Hogar
+  '#FFB6D9', // Compras
+  '#999999', // Otros
+  '#C63368', // Acento
 ];
 
 export default function NewCategoryScreen() {
   const router = useRouter();
 
   const [name, setName] = useState('');
+  const [budget, setBudget] = useState('');
   const [type, setType] = useState<'gasto' | 'ingreso'>('gasto');
   const [color, setColor] = useState(CATEGORY_COLORS[0]);
   const [saving, setSaving] = useState(false);
@@ -41,6 +42,12 @@ export default function NewCategoryScreen() {
       return;
     }
 
+    const parsedBudget = budget.trim() ? parseFloat(budget) : null;
+    if (parsedBudget !== null && (isNaN(parsedBudget) || parsedBudget < 0)) {
+      Alert.alert('Error', 'Por favor ingresa un monto de presupuesto válido.');
+      return;
+    }
+
     setSaving(true);
     try {
       await categoriesApi.create({
@@ -48,6 +55,7 @@ export default function NewCategoryScreen() {
         type,
         color,
         icon: 'tag',
+        budget: parsedBudget,
       });
 
       router.back();
@@ -74,7 +82,7 @@ export default function NewCategoryScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Type Selector */}
+        {/* Selector de Tipo */}
         <View style={styles.segmentedControl}>
           <Pressable
             style={[
@@ -110,7 +118,7 @@ export default function NewCategoryScreen() {
           </Pressable>
         </View>
 
-        {/* Name input */}
+        {/* Nombre */}
         <View style={styles.fieldSection}>
           <Text style={styles.label}>Nombre de la categoría</Text>
           <TextInput
@@ -122,7 +130,22 @@ export default function NewCategoryScreen() {
           />
         </View>
 
-        {/* Color Palette */}
+        {/* Presupuesto Mensual */}
+        {type === 'gasto' && (
+          <View style={styles.fieldSection}>
+            <Text style={styles.label}>Presupuesto mensual (opcional)</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Ej: 3500.00"
+              placeholderTextColor={ThemeTokens.placeholder}
+              keyboardType="numeric"
+              value={budget}
+              onChangeText={setBudget}
+            />
+          </View>
+        )}
+
+        {/* Paleta de Colores */}
         <View style={styles.fieldSection}>
           <Text style={styles.label}>Color representativo</Text>
           <View style={styles.colorsGrid}>
@@ -141,7 +164,7 @@ export default function NewCategoryScreen() {
         </View>
       </ScrollView>
 
-      {/* Save Button */}
+      {/* Boton Guardar */}
       <View style={styles.footer}>
         <Pressable
           style={[styles.saveButton, saving && { opacity: 0.7 }]}
@@ -149,7 +172,7 @@ export default function NewCategoryScreen() {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#0D0B1A" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.saveButtonText}>Crear Categoría</Text>
           )}
@@ -207,7 +230,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   segmentTextActive: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
   },
   segmentTextInactive: {
     color: ThemeTokens.textSecondary,
@@ -244,7 +267,7 @@ const styles = StyleSheet.create({
   },
   colorCircleSelected: {
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: ThemeTokens.brandFill,
   },
   footer: {
     paddingHorizontal: 20,
@@ -257,7 +280,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveButtonText: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

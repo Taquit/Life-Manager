@@ -8,15 +8,15 @@ export default function AppTabs() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0D0B1A',
-          borderTopColor: '#2E2757',
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E8E8E8',
           borderTopWidth: 1,
           height: 80,
           paddingBottom: 16,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: '#B84FFF',
-        tabBarInactiveTintColor: '#8A7FBD',
+        tabBarActiveTintColor: '#E75A94',
+        tabBarInactiveTintColor: '#999999',
         tabBarLabelStyle: {
           fontSize: 11.5,
           fontWeight: '600',

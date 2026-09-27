@@ -7,11 +7,13 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens, Radii } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { transactionsApi } from '@/services/api';
 import { MonthlySummary } from '@/types';
 
@@ -64,7 +66,7 @@ export default function ReportesScreen() {
         <Text style={styles.headerTitle}>Reportes Financieros</Text>
       </View>
 
-      {/* Month Navigator */}
+      {/* Selector de Mes */}
       <View style={styles.monthSelector}>
         <Pressable style={styles.monthNavButton} onPress={() => changeMonth(-1)}>
           <SymbolView
@@ -97,23 +99,32 @@ export default function ReportesScreen() {
           <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
         ) : (
           <>
-            {/* Net Balance Card */}
+            {/* Balance Neto */}
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>BALANCE NETO</Text>
-              <Text
-                style={[
-                  styles.balanceAmount,
-                  {
-                    color:
-                      netBalance >= 0 ? ThemeTokens.incomeText : ThemeTokens.expenseText,
-                  },
-                ]}
-              >
-                ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-              </Text>
+              <View style={styles.cardHeaderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardLabel}>BALANCE NETO</Text>
+                  <Text
+                    style={[
+                      styles.balanceAmount,
+                      {
+                        color:
+                          netBalance >= 0 ? ThemeTokens.incomeText : ThemeTokens.expenseText,
+                      },
+                    ]}
+                  >
+                    ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </Text>
+                </View>
+                <Image
+                  source={netBalance >= 0 ? CharacterImages.melody : CharacterImages.susto}
+                  style={styles.balanceStatusImage}
+                  resizeMode="contain"
+                />
+              </View>
             </View>
 
-            {/* Income vs Expenses Comparison */}
+            {/* Comparativa Ingresos vs Gastos */}
             <View style={styles.card}>
               <Text style={styles.cardLabel}>INGRESOS VS GASTOS</Text>
 
@@ -132,24 +143,19 @@ export default function ReportesScreen() {
                 </View>
               </View>
 
-              {/* Visual ratio bar */}
               <View style={styles.ratioBarContainer}>
                 {totalIncome + totalExpense > 0 ? (
                   <>
                     <View
                       style={[
                         styles.ratioBarIncome,
-                        {
-                          flex: Math.max(totalIncome, 0.001),
-                        },
+                        { flex: Math.max(totalIncome, 0.001) },
                       ]}
                     />
                     <View
                       style={[
                         styles.ratioBarExpense,
-                        {
-                          flex: Math.max(totalExpense, 0.001),
-                        },
+                        { flex: Math.max(totalExpense, 0.001) },
                       ]}
                     />
                   </>
@@ -157,47 +163,100 @@ export default function ReportesScreen() {
                   <View style={styles.ratioBarEmpty} />
                 )}
               </View>
+
+              {totalExpense > totalIncome && (
+                <View style={styles.expenseWarningBanner}>
+                  <Image
+                    source={CharacterImages.susto}
+                    style={styles.warningImage}
+                    resizeMode="contain"
+                  />
+                  <Text style={styles.expenseWarningText}>
+                    Atención: Tus gastos superan los ingresos este mes.
+                  </Text>
+                </View>
+              )}
             </View>
 
-            {/* Category Breakdown */}
+            {/* Distribucion y Presupuestos por Categoria */}
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>DISTRIBUCIÓN POR CATEGORÍA</Text>
+              <Text style={styles.cardLabel}>DISTRIBUCIÓN Y PRESUPUESTOS</Text>
 
               {breakdown.length === 0 ? (
-                <Text style={styles.emptyBreakdownText}>
-                  No se registraron gastos en este periodo
-                </Text>
+                <View style={styles.emptyBreakdownContainer}>
+                  <Image
+                    source={CharacterImages.melody}
+                    style={styles.emptyBreakdownImage}
+                    resizeMode="contain"
+                  />
+                  <Text style={styles.emptyBreakdownText}>
+                    No se registraron gastos en este periodo
+                  </Text>
+                </View>
               ) : (
                 <View style={styles.breakdownList}>
-                  {breakdown.map((item) => (
-                    <View key={item.categoryId} style={styles.breakdownItem}>
-                      <View style={styles.breakdownHeader}>
-                        <View style={styles.breakdownCatInfo}>
+                  {breakdown.map((item) => {
+                    const hasBudget = typeof item.budget === 'number' && item.budget > 0;
+                    const budgetRatio = hasBudget ? (item.totalAmount / (item.budget as number)) * 100 : item.percentage;
+                    const isExceeded = hasBudget && budgetRatio >= 100;
+                    const isWarning = hasBudget && budgetRatio >= 80 && budgetRatio < 100;
+
+                    let barColor = item.categoryColor || ThemeTokens.brandFill;
+                    if (isExceeded) barColor = ThemeTokens.expenseText;
+                    else if (isWarning) barColor = ThemeTokens.pendingText;
+
+                    return (
+                      <View key={item.categoryId} style={styles.breakdownItem}>
+                        <View style={styles.breakdownHeader}>
+                          <View style={styles.breakdownCatInfo}>
+                            <View
+                              style={[
+                                styles.catDot,
+                                { backgroundColor: item.categoryColor || ThemeTokens.brandFill },
+                              ]}
+                            />
+                            <Text style={styles.catName}>{item.categoryName}</Text>
+                          </View>
+
+                          <View style={styles.amountBadgeRow}>
+                            {isExceeded && (
+                              <View style={styles.exceededBadge}>
+                                <Text style={styles.exceededBadgeText}>100%+ Excedido</Text>
+                              </View>
+                            )}
+                            {isWarning && (
+                              <View style={styles.warningBadge}>
+                                <Text style={styles.warningBadgeText}>80%+ Alerta</Text>
+                              </View>
+                            )}
+                            <Text style={styles.catAmount}>
+                              ${item.totalAmount.toFixed(2)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.budgetSubHeader}>
+                          <Text style={styles.budgetDetailText}>
+                            {hasBudget
+                              ? `Presupuesto: $${(item.budget as number).toFixed(2)} (${budgetRatio.toFixed(0)}%)`
+                              : `Porcentaje del gasto: ${item.percentage}%`}
+                          </Text>
+                        </View>
+
+                        <View style={styles.track}>
                           <View
                             style={[
-                              styles.catDot,
-                              { backgroundColor: item.categoryColor || ThemeTokens.brandFill },
+                              styles.fill,
+                              {
+                                width: `${Math.min(budgetRatio, 100)}%`,
+                                backgroundColor: barColor,
+                              },
                             ]}
                           />
-                          <Text style={styles.catName}>{item.categoryName}</Text>
                         </View>
-                        <Text style={styles.catAmount}>
-                          ${item.totalAmount.toFixed(2)} ({item.percentage}%)
-                        </Text>
                       </View>
-                      <View style={styles.track}>
-                        <View
-                          style={[
-                            styles.fill,
-                            {
-                              width: `${Math.min(item.percentage, 100)}%`,
-                              backgroundColor: item.categoryColor || ThemeTokens.brandFill,
-                            },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
             </View>
@@ -262,6 +321,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ThemeTokens.borderSubtle,
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  balanceStatusImage: {
+    width: 52,
+    height: 52,
+    marginLeft: 12,
+  },
   cardLabel: {
     fontSize: 11,
     fontWeight: '700',
@@ -308,13 +377,44 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: ThemeTokens.surfaceTrack,
   },
+  expenseWarningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF0F6',
+    borderWidth: 1,
+    borderColor: '#FFB6D9',
+    borderRadius: Radii.button,
+    padding: 10,
+    marginTop: 14,
+    gap: 10,
+  },
+  warningImage: {
+    width: 32,
+    height: 32,
+  },
+  expenseWarningText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '500',
+    color: ThemeTokens.expenseText,
+    lineHeight: 17,
+  },
+  emptyBreakdownContainer: {
+    alignItems: 'center',
+    paddingVertical: 18,
+  },
+  emptyBreakdownImage: {
+    width: 60,
+    height: 60,
+    marginBottom: 8,
+  },
   emptyBreakdownText: {
     fontSize: 13,
     color: ThemeTokens.textTertiary,
-    marginTop: 6,
+    textAlign: 'center',
   },
   breakdownList: {
-    gap: 14,
+    gap: 16,
   },
   breakdownItem: {
     gap: 6,
@@ -335,14 +435,54 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   catName: {
-    fontSize: 13.5,
+    fontSize: 14,
+    fontWeight: '600',
     color: ThemeTokens.textPrimary,
   },
+  amountBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   catAmount: {
-    fontSize: 13,
-    color: ThemeTokens.textSecondary,
-    fontWeight: '600',
+    fontSize: 13.5,
+    color: ThemeTokens.textPrimary,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  budgetSubHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  budgetDetailText: {
+    fontSize: 11.5,
+    color: ThemeTokens.textSecondary,
+  },
+  exceededBadge: {
+    backgroundColor: ThemeTokens.overdueBg,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+    borderColor: ThemeTokens.expenseText,
+  },
+  exceededBadgeText: {
+    color: ThemeTokens.expenseText,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  warningBadge: {
+    backgroundColor: ThemeTokens.pendingBg,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+    borderColor: ThemeTokens.pendingText,
+  },
+  warningBadgeText: {
+    color: ThemeTokens.pendingText,
+    fontSize: 10,
+    fontWeight: '700',
   },
   track: {
     height: 6,

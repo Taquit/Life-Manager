@@ -181,11 +181,11 @@ export default function DebugNotificationsScreen() {
   const getStatusColor = (status: ParsedNotification['status']) => {
     switch (status) {
       case 'ready':
-        return { text: ThemeTokens.incomeText, bg: 'rgba(15, 174, 124, 0.2)' };
+        return { text: ThemeTokens.incomeText, bg: ThemeTokens.paidBg };
       case 'missing_amount':
-        return { text: ThemeTokens.expenseText, bg: 'rgba(255, 92, 122, 0.2)' };
+        return { text: ThemeTokens.expenseText, bg: ThemeTokens.overdueBg };
       case 'missing_card':
-        return { text: ThemeTokens.pendingText, bg: 'rgba(255, 201, 77, 0.2)' };
+        return { text: ThemeTokens.pendingText, bg: ThemeTokens.pendingBg };
     }
   };
 
@@ -391,13 +391,13 @@ export default function DebugNotificationsScreen() {
               disabled={simulatingSend || simParsed.status !== 'ready'}
             >
               {simulatingSend ? (
-                <ActivityIndicator color="#0D0B1A" />
+                <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <>
                   <SymbolView
                     name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }}
                     size={16}
-                    tintColor="#0D0B1A"
+                    tintColor="#FFFFFF"
                   />
                   <Text style={styles.testButtonText}>Probar envio al backend</Text>
                 </>
@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
   },
   testButton: {
     flexDirection: 'row',
-    backgroundColor: ThemeTokens.incomeText,
+    backgroundColor: ThemeTokens.brandFill,
     height: 44,
     borderRadius: Radii.button,
     alignItems: 'center',
@@ -798,7 +798,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   testButtonText: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -809,11 +809,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   resultBannerSuccess: {
-    backgroundColor: 'rgba(15, 174, 124, 0.15)',
+    backgroundColor: ThemeTokens.paidBg,
     borderColor: ThemeTokens.incomeFill,
   },
   resultBannerError: {
-    backgroundColor: 'rgba(255, 92, 122, 0.15)',
+    backgroundColor: ThemeTokens.overdueBg,
     borderColor: ThemeTokens.expenseFill,
   },
   resultBannerText: {

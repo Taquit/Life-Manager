@@ -7,10 +7,12 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { ThemeTokens, Radii } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/services/api';
 
@@ -58,6 +60,11 @@ export default function Login() {
       <View style={styles.container}>
         {/* Brand */}
         <View style={styles.brandContainer}>
+          <Image
+            source={CharacterImages.melody}
+            style={styles.brandImage}
+            resizeMode="contain"
+          />
           <Text style={styles.eyebrow}>MONEY_APP</Text>
           <Text style={styles.title}>Bienvenido de nuevo</Text>
           <Text style={styles.subtitle}>Inicia sesión para gestionar tus finanzas</Text>
@@ -96,7 +103,7 @@ export default function Login() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#0D0B1A" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.primaryButtonText}>Iniciar sesión</Text>
             )}
@@ -129,6 +136,12 @@ const styles = StyleSheet.create({
   },
   brandContainer: {
     marginBottom: 32,
+  },
+  brandImage: {
+    width: 72,
+    height: 72,
+    alignSelf: 'center',
+    marginBottom: 16,
   },
   eyebrow: {
     fontSize: 11,
@@ -177,7 +190,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryButtonText: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
   },

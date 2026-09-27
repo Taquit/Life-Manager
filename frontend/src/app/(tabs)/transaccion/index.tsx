@@ -8,11 +8,14 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
+  TextInput,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { transactionsApi, categoriesApi } from '@/services/api';
 import { Transaction, Category } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -29,6 +32,7 @@ export default function MovimientosScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('todas');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -106,6 +110,18 @@ export default function MovimientosScreen() {
     return [...base, ...catChips];
   }, [categories]);
 
+  // Filter transactions by search query
+  const filteredTransactions = useMemo(() => {
+    if (!searchQuery.trim()) return transactions;
+    const q = searchQuery.toLowerCase();
+    return transactions.filter(
+      (tx) =>
+        (tx.note && tx.note.toLowerCase().includes(q)) ||
+        (tx.categoryName && tx.categoryName.toLowerCase().includes(q)) ||
+        (tx.cardBanco && tx.cardBanco.toLowerCase().includes(q))
+    );
+  }, [transactions, searchQuery]);
+
   // Group transactions by date
   const groupedTransactions = useMemo(() => {
     const now = new Date();
@@ -115,7 +131,7 @@ export default function MovimientosScreen() {
 
     const groups: Record<string, Transaction[]> = {};
 
-    transactions.forEach((tx) => {
+    filteredTransactions.forEach((tx) => {
       const txDateStr = tx.date ? tx.date.substring(0, 10) : todayStr;
       let label = txDateStr;
 
@@ -139,7 +155,7 @@ export default function MovimientosScreen() {
     });
 
     return groups;
-  }, [transactions]);
+  }, [filteredTransactions]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -154,10 +170,36 @@ export default function MovimientosScreen() {
             <SymbolView
               name={{ ios: 'tag.fill', android: 'label', web: 'label' }}
               size={18}
-              tintColor="#8A7FBD"
+              tintColor="#999999"
             />
           </Pressable>
         </View>
+      </View>
+
+      {/* Search Bar */}
+      <View style={styles.searchBarContainer}>
+        <SymbolView
+          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+          size={18}
+          tintColor="#999999"
+          style={{ marginRight: 10 }}
+        />
+        <TextInput
+          style={styles.searchTextInput}
+          placeholder="Buscar por concepto o categoría..."
+          placeholderTextColor="#999999"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery.length > 0 && (
+          <Pressable onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+            <SymbolView
+              name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
+              size={18}
+              tintColor="#999999"
+            />
+          </Pressable>
+        )}
       </View>
 
       {/* Month Selector */}
@@ -166,7 +208,7 @@ export default function MovimientosScreen() {
           <SymbolView
             name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
             size={16}
-            tintColor="#8A7FBD"
+            tintColor="#999999"
           />
         </Pressable>
         <Text style={styles.monthText}>{monthLabel}</Text>
@@ -174,7 +216,7 @@ export default function MovimientosScreen() {
           <SymbolView
             name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
             size={16}
-            tintColor="#8A7FBD"
+            tintColor="#999999"
           />
         </Pressable>
       </View>
@@ -224,6 +266,11 @@ export default function MovimientosScreen() {
           <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
         ) : Object.keys(groupedTransactions).length === 0 ? (
           <View style={styles.emptyContainer}>
+            <Image
+              source={CharacterImages.melody}
+              style={styles.emptyImage}
+              resizeMode="contain"
+            />
             <Text style={styles.emptyTitle}>Sin movimientos</Text>
             <Text style={styles.emptySubtitle}>
               Tus transacciones manuales y de Google Pay para este período aparecerán aquí.
@@ -306,7 +353,7 @@ export default function MovimientosScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -319,7 +366,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   headerActions: {
     flexDirection: 'row',
@@ -329,11 +376,32 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
+  },
+  searchBarContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    marginHorizontal: 20,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 44,
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
+    marginBottom: 8,
+  },
+  searchTextInput: {
+    flex: 1,
+    color: '#333333',
+    fontSize: 14,
+    height: '100%',
+  },
+  clearSearchBtn: {
+    padding: 4,
   },
   monthSelector: {
     flexDirection: 'row',
@@ -347,7 +415,7 @@ const styles = StyleSheet.create({
   monthText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     marginHorizontal: 16,
   },
   filterChipsRow: {
@@ -361,22 +429,22 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   chipActive: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
   },
   chipInactive: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
   },
   chipTextActive: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
   },
   chipTextInactive: {
-    color: '#B4A9E0',
+    color: '#666666',
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -388,16 +456,16 @@ const styles = StyleSheet.create({
   dateHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7FBD',
+    color: '#999999',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   dateCardContainer: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
@@ -408,7 +476,7 @@ const styles = StyleSheet.create({
   },
   txItemDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
+    borderBottomColor: '#E8E8E8',
   },
   txDetails: {
     flex: 1,
@@ -416,11 +484,11 @@ const styles = StyleSheet.create({
   txTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   txSubtitle: {
     fontSize: 12,
-    color: '#8A7FBD',
+    color: '#999999',
     marginTop: 2,
   },
   txAmountContainer: {
@@ -436,15 +504,20 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     alignItems: 'center',
   },
+  emptyImage: {
+    width: 76,
+    height: 76,
+    marginBottom: 12,
+  },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: '#333333',
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#8A7FBD',
+    color: '#999999',
     textAlign: 'center',
     paddingHorizontal: 30,
     lineHeight: 18,
@@ -456,11 +529,11 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 8,
-    shadowColor: '#7C3AED',
+    shadowColor: 'rgba(231,90,148,0.4)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.6,
     shadowRadius: 12,

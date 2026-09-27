@@ -1,45 +1,45 @@
 import { Platform } from 'react-native';
 
 export const ThemeTokens = {
-  // Base
-  background: '#0D0B1A',
-  surface: '#17142B',
-  surfaceTrack: '#241F42',
-  borderSubtle: '#2E2757',
-  borderDashed: '#4A4178',
-  textPrimary: '#F2EEFC',
-  textSecondary: '#B4A9E0',
-  textTertiary: '#8A7FBD',
-  placeholder: '#6E6494',
+  // Base - My Melody light palette
+  background: '#FFFFFF',
+  surface: '#F5F5F5',
+  surfaceTrack: '#E8E8E8',
+  borderSubtle: '#E8E8E8',
+  borderDashed: '#FFB6D9',
+  textPrimary: '#333333',
+  textSecondary: '#666666',
+  textTertiary: '#999999',
+  placeholder: '#999999',
 
-  // Brand
-  brandText: '#B84FFF',
-  brandFill: '#7C3AED',
-  brandDeepSurface: '#26134D',
-  brandSoftText: '#C7A9FF',
+  // Brand - Rosa My Melody
+  brandText: '#E75A94',
+  brandFill: '#E75A94',
+  brandDeepSurface: '#FFB6D9',
+  brandSoftText: '#C63368',
 
   // Semantics
-  incomeText: '#39FFC4',
-  incomeFill: '#0FAE7C',
-  expenseText: '#FF5C7A',
-  expenseFill: '#D6294B',
-  pendingText: '#FFC94D',
-  pendingBg: '#3A2B12',
-  paidBg: '#0F3324',
-  overdueBg: '#3A0F1A',
+  incomeText: '#A8D5BA',
+  incomeFill: '#A8D5BA',
+  expenseText: '#FF6B6B',
+  expenseFill: '#FF6B6B',
+  pendingText: '#FFB84D',
+  pendingBg: '#FFF3E0',
+  paidBg: '#E8F5E9',
+  overdueBg: '#FFEBEE',
 
   // Category Colors
   categories: {
     Alimentación: '#FF9142',
-    Transporte: '#4D9EFF',
-    Servicios: '#FFD23F',
-    Entretenimiento: '#E14FFF',
-    Salud: '#FF6FB3',
-    Hogar: '#2DE1C2',
-    Compras: '#9B6BFF',
-    Otros: '#8B82B8',
-    Nómina: '#39FFC4',
-    Freelance: '#4D9EFF',
+    Transporte: '#6B9BD1',
+    Servicios: '#FFB84D',
+    Entretenimiento: '#E75A94',
+    Salud: '#A8D5BA',
+    Hogar: '#6B9BD1',
+    Compras: '#FFB6D9',
+    Otros: '#999999',
+    Nómina: '#A8D5BA',
+    Freelance: '#6B9BD1',
   } as Record<string, string>,
 } as const;
 
@@ -54,7 +54,6 @@ export const Colors = {
     primary: ThemeTokens.brandFill,
   },
   light: {
-    // Defaulting to the dark neon theme as specified in extra.md
     text: ThemeTokens.textPrimary,
     background: ThemeTokens.background,
     backgroundElement: ThemeTokens.surface,

@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { ThemeTokens, Radii } from '@/constants/theme';
 import { transactionsApi, categoriesApi, cardsApi, getApiErrorMessage } from '@/services/api';
 import { Category, Card } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -92,8 +93,8 @@ export default function NuevaTransaccionScreen() {
   };
 
   const isGasto = txType === 'gasto';
-  const dynamicColor = isGasto ? '#D6294B' : '#0FAE7C';
-  const dynamicTextColor = isGasto ? '#FF5C7A' : '#39FFC4';
+  const dynamicColor = isGasto ? ThemeTokens.expenseFill : ThemeTokens.incomeFill;
+  const dynamicTextColor = isGasto ? ThemeTokens.expenseText : ThemeTokens.incomeText;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -105,7 +106,7 @@ export default function NuevaTransaccionScreen() {
         <Text style={styles.headerTitle}>Nueva transacción</Text>
         <Pressable onPress={handleSave} style={styles.headerActionRight} disabled={saving}>
           {saving ? (
-            <ActivityIndicator size="small" color="#B84FFF" />
+            <ActivityIndicator size="small" color={ThemeTokens.brandFill} />
           ) : (
             <Text style={styles.headerSaveText}>Guardar</Text>
           )}
@@ -123,7 +124,7 @@ export default function NuevaTransaccionScreen() {
           <Pressable
             style={[
               styles.segmentItem,
-              isGasto && { backgroundColor: '#D6294B' },
+              isGasto && { backgroundColor: ThemeTokens.expenseFill },
             ]}
             onPress={() => setTxType('gasto')}
           >
@@ -139,7 +140,7 @@ export default function NuevaTransaccionScreen() {
           <Pressable
             style={[
               styles.segmentItem,
-              !isGasto && { backgroundColor: '#0FAE7C' },
+              !isGasto && { backgroundColor: ThemeTokens.incomeFill },
             ]}
             onPress={() => setTxType('ingreso')}
           >
@@ -167,7 +168,7 @@ export default function NuevaTransaccionScreen() {
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               placeholder="0.00"
-              placeholderTextColor="#6E6494"
+              placeholderTextColor={ThemeTokens.placeholder}
             />
           </View>
         </View>
@@ -212,7 +213,7 @@ export default function NuevaTransaccionScreen() {
                 <SymbolView
                   name={{ ios: 'plus', android: 'add', web: 'add' }}
                   size={20}
-                  tintColor="#8A7FBD"
+                  tintColor={ThemeTokens.brandText}
                 />
               </View>
               <Text style={styles.categoryLabel}>Nueva</Text>
@@ -242,7 +243,7 @@ export default function NuevaTransaccionScreen() {
                   <View
                     style={[
                       styles.cardSquircleSmall,
-                      { backgroundColor: selectedCard.color || '#7C3AED' },
+                      { backgroundColor: selectedCard.color || ThemeTokens.brandFill },
                     ]}
                   />
                   <Text style={styles.dropdownText}>
@@ -250,7 +251,7 @@ export default function NuevaTransaccionScreen() {
                   </Text>
                 </>
               ) : (
-                <Text style={[styles.dropdownText, { color: '#8A7FBD' }]}>
+                <Text style={[styles.dropdownText, { color: ThemeTokens.placeholder }]}>
                   {cards.length === 0 ? 'Sin tarjetas disponibles (Efectivo/Otro)' : 'Efectivo / Ninguna tarjeta seleccionada'}
                 </Text>
               )}
@@ -258,7 +259,7 @@ export default function NuevaTransaccionScreen() {
             <SymbolView
               name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
               size={18}
-              tintColor="#8A7FBD"
+              tintColor={ThemeTokens.textSecondary}
             />
           </Pressable>
         </View>
@@ -271,7 +272,7 @@ export default function NuevaTransaccionScreen() {
               <SymbolView
                 name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
                 size={18}
-                tintColor="#8A7FBD"
+                tintColor={ThemeTokens.textSecondary}
                 style={{ marginRight: 10 }}
               />
               <Text style={styles.dropdownText}>{dynamicDateText}</Text>
@@ -285,7 +286,7 @@ export default function NuevaTransaccionScreen() {
           <TextInput
             style={styles.textInput}
             placeholder="Agregar nota (opcional)"
-            placeholderTextColor="#6E6494"
+            placeholderTextColor={ThemeTokens.placeholder}
             value={note}
             onChangeText={setNote}
           />
@@ -298,7 +299,7 @@ export default function NuevaTransaccionScreen() {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#F2EEFC" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.saveButtonText}>
               {isGasto ? 'Guardar gasto' : 'Guardar ingreso'}
@@ -313,7 +314,7 @@ export default function NuevaTransaccionScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: ThemeTokens.background,
   },
   header: {
     flexDirection: 'row',
@@ -328,20 +329,20 @@ const styles = StyleSheet.create({
   },
   headerCancelText: {
     fontSize: 15,
-    color: '#B84FFF',
+    color: ThemeTokens.brandText,
     fontWeight: '600',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
   },
   headerActionRight: {
     paddingVertical: 4,
   },
   headerSaveText: {
     fontSize: 15,
-    color: '#B84FFF',
+    color: ThemeTokens.brandText,
     fontWeight: '700',
   },
   scrollContent: {
@@ -351,15 +352,15 @@ const styles = StyleSheet.create({
   infoText: {
     fontSize: 13,
     lineHeight: 18,
-    color: '#8A7FBD',
+    color: ThemeTokens.textSecondary,
     marginBottom: 24,
   },
   segmentedControl: {
     flexDirection: 'row',
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     padding: 4,
     height: 48,
     marginBottom: 28,
@@ -375,10 +376,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   segmentTextActive: {
-    color: '#F2EEFC',
+    color: '#FFFFFF',
   },
   segmentTextInactive: {
-    color: '#8A7FBD',
+    color: ThemeTokens.textSecondary,
   },
   amountDisplayContainer: {
     alignItems: 'center',
@@ -387,7 +388,7 @@ const styles = StyleSheet.create({
   amountEyebrow: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7FBD',
+    color: ThemeTokens.textTertiary,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginBottom: 8,
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
     marginBottom: 10,
   },
   categoriesRow: {
@@ -428,14 +429,14 @@ const styles = StyleSheet.create({
   },
   categorySquircleSelected: {
     borderWidth: 2.5,
-    borderColor: '#FFFFFF',
+    borderColor: ThemeTokens.brandFill,
   },
   newCategorySquircle: {
     width: 50,
     height: 50,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#4A4178',
+    borderColor: ThemeTokens.borderDashed,
     borderStyle: 'dashed',
     backgroundColor: 'transparent',
     alignItems: 'center',
@@ -443,7 +444,7 @@ const styles = StyleSheet.create({
   },
   categoryLabel: {
     fontSize: 12,
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
     textAlign: 'center',
     marginTop: 6,
   },
@@ -451,9 +452,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -471,16 +472,16 @@ const styles = StyleSheet.create({
   dropdownText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
   },
   textInput: {
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
     fontSize: 14.5,
   },
   saveButton: {
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   saveButtonText: {
-    color: '#F2EEFC',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

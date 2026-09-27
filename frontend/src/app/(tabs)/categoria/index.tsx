@@ -59,7 +59,7 @@ export default function CategoriasScreen() {
           <SymbolView
             name={{ ios: 'chevron.backward', android: 'arrow_back', web: 'arrow_back' }}
             size={22}
-            tintColor="#F2EEFC"
+            tintColor={ThemeTokens.textPrimary}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Categorías</Text>
@@ -70,7 +70,7 @@ export default function CategoriasScreen() {
           <SymbolView
             name={{ ios: 'plus', android: 'add', web: 'add' }}
             size={20}
-            tintColor="#F2EEFC"
+            tintColor={ThemeTokens.textPrimary}
           />
         </Pressable>
       </View>
@@ -80,7 +80,7 @@ export default function CategoriasScreen() {
         <Pressable
           style={[
             styles.segmentItem,
-            isGasto && { backgroundColor: '#FF5C7A' },
+            isGasto && { backgroundColor: ThemeTokens.expenseFill },
           ]}
           onPress={() => setActiveTab('gasto')}
         >
@@ -96,7 +96,7 @@ export default function CategoriasScreen() {
         <Pressable
           style={[
             styles.segmentItem,
-            !isGasto && { backgroundColor: '#0FAE7C' },
+            !isGasto && { backgroundColor: ThemeTokens.incomeFill },
           ]}
           onPress={() => setActiveTab('ingreso')}
         >
@@ -161,7 +161,7 @@ export default function CategoriasScreen() {
                     <SymbolView
                       name={{ ios: 'pencil', android: 'edit', web: 'edit' }}
                       size={18}
-                      tintColor="#8A7FBD"
+                      tintColor={ThemeTokens.textSecondary}
                     />
                   </Pressable>
                 </View>
@@ -177,7 +177,7 @@ export default function CategoriasScreen() {
                 <SymbolView
                   name={{ ios: 'plus', android: 'add', web: 'add' }}
                   size={18}
-                  tintColor="#8A7FBD"
+                  tintColor={ThemeTokens.brandText}
                 />
               </View>
               <Text style={styles.newCategoryText}>
@@ -194,7 +194,7 @@ export default function CategoriasScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: ThemeTokens.background,
   },
   header: {
     flexDirection: 'row',
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
   },
   backButton: {
     width: 40,
@@ -220,18 +220,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
   },
   segmentedControl: {
     flexDirection: 'row',
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     padding: 4,
     height: 48,
     marginHorizontal: 20,
@@ -248,20 +248,20 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   segmentTextActive: {
-    color: '#F2EEFC',
+    color: '#FFFFFF',
   },
   segmentTextInactive: {
-    color: '#B4A9E0',
+    color: ThemeTokens.textSecondary,
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 40,
   },
   listCard: {
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: '#8A7FBD',
+    color: ThemeTokens.textSecondary,
     textAlign: 'center',
   },
   categoryRow: {
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   },
   categoryDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
+    borderBottomColor: ThemeTokens.borderSubtle,
   },
   catDetails: {
     flex: 1,
@@ -289,12 +289,12 @@ const styles = StyleSheet.create({
   catName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
     marginBottom: 2,
   },
   catCount: {
     fontSize: 12,
-    color: '#8A7FBD',
+    color: ThemeTokens.textSecondary,
   },
   editButton: {
     padding: 8,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#4A4178',
+    borderColor: ThemeTokens.borderDashed,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   },
   newCategoryText: {
     fontSize: 14,
-    color: '#B4A9E0',
+    color: ThemeTokens.brandText,
     fontWeight: '500',
   },
 });

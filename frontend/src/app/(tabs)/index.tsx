@@ -8,11 +8,13 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { transactionsApi, servicesApi, userApi } from '@/services/api';
 import { Transaction, Service, MonthlySummary, User } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -125,9 +127,12 @@ export default function InicioScreen() {
                 tintColor={ThemeTokens.brandText}
               />
             </Pressable>
-            <View style={styles.avatar}>
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push('/profile' as any)}
+            >
               <Text style={styles.avatarText}>{userInitial}</Text>
-            </View>
+            </Pressable>
           </View>
         </View>
 
@@ -169,10 +174,19 @@ export default function InicioScreen() {
           <>
             {/* Hero Card: Balance */}
             <View style={styles.heroCard}>
-              <Text style={styles.heroLabel}>{currentDateInfo.heroLabel}</Text>
-              <Text style={styles.heroAmount}>
-                ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-              </Text>
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroTextContainer}>
+                  <Text style={styles.heroLabel}>{currentDateInfo.heroLabel}</Text>
+                  <Text style={styles.heroAmount}>
+                    ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </Text>
+                </View>
+                <Image
+                  source={netBalance >= 0 ? CharacterImages.melody : CharacterImages.susto}
+                  style={styles.heroBadgeImage}
+                  resizeMode="contain"
+                />
+              </View>
 
               <View style={styles.balanceDivider} />
 
@@ -213,7 +227,7 @@ export default function InicioScreen() {
 
             {/* Upcoming Services */}
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Próximos servicios</Text>
+              <Text style={styles.sectionTitle}>Proximos servicios</Text>
               <Pressable onPress={() => router.push('/(tabs)/servicios' as any)}>
                 <Text style={styles.seeAllLink}>Ver todos</Text>
               </Pressable>
@@ -221,6 +235,11 @@ export default function InicioScreen() {
 
             {services.length === 0 ? (
               <View style={styles.emptyCard}>
+                <Image
+                  source={CharacterImages.melody}
+                  style={styles.emptyCardImage}
+                  resizeMode="contain"
+                />
                 <Text style={styles.emptyCardText}>No tienes servicios pendientes para este mes</Text>
               </View>
             ) : (
@@ -237,7 +256,7 @@ export default function InicioScreen() {
                     </Text>
                     <Text style={styles.serviceDueDate}>
                       {srv.payDay
-                        ? `Día ${srv.payDay}`
+                        ? `Dia ${srv.payDay}`
                         : srv.dueDate
                         ? (srv.dueDate.toLowerCase().startsWith('vence') ? srv.dueDate : `Vence ${srv.dueDate}`)
                         : 'Pronto'}
@@ -252,7 +271,7 @@ export default function InicioScreen() {
 
             {/* Categories of the Month */}
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Categorías del mes</Text>
+              <Text style={styles.sectionTitle}>Categorias del mes</Text>
               <Pressable onPress={() => router.push('/(tabs)/reportes' as any)}>
                 <Text style={styles.seeAllLink}>Ver reporte</Text>
               </Pressable>
@@ -260,7 +279,7 @@ export default function InicioScreen() {
 
             {topCategories.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyCardText}>No hay gastos registrados en este período</Text>
+                <Text style={styles.emptyCardText}>No hay gastos registrados en este periodo</Text>
               </View>
             ) : (
               <View style={styles.categoriesCard}>
@@ -310,13 +329,18 @@ export default function InicioScreen() {
 
             {recentTransactions.length === 0 ? (
               <View style={styles.emptyCard}>
+                <Image
+                  source={CharacterImages.melody}
+                  style={styles.emptyCardImage}
+                  resizeMode="contain"
+                />
                 <Text style={styles.emptyCardText}>No hay movimientos recientes registrados</Text>
               </View>
             ) : (
               <View style={styles.transactionsCard}>
                 {recentTransactions.map((tx, index) => {
                   const isIncome = tx.type === 'ingreso';
-                  const isAuto = tx.origin === 'automático_google_pay';
+                  const isAuto = tx.origin === 'automatico_google_pay';
                   return (
                     <Pressable
                       key={tx.id}
@@ -368,7 +392,7 @@ export default function InicioScreen() {
         )}
       </ScrollView>
 
-      {/* FAB: Nueva Transacción */}
+      {/* FAB: Nueva Transaccion */}
       <Pressable
         style={styles.fab}
         onPress={() => router.push('/(tabs)/transaccion/new' as any)}
@@ -386,7 +410,7 @@ export default function InicioScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -402,11 +426,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   headerDate: {
     fontSize: 14,
-    color: '#B4A9E0',
+    color: '#666666',
     marginTop: 2,
   },
   headerRightContainer: {
@@ -418,9 +442,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -428,23 +452,23 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#26134D',
+    backgroundColor: '#FFB6D9',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#C7A9FF',
+    color: '#C63368',
   },
   autoCaptureBanner: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#7C3AED',
+    borderColor: '#E75A94',
     marginBottom: 20,
   },
   autoCaptureBannerLeft: {
@@ -455,11 +479,11 @@ const styles = StyleSheet.create({
   autoCaptureTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   autoCaptureSubtitle: {
     fontSize: 12,
-    color: '#B4A9E0',
+    color: '#666666',
     lineHeight: 16,
     marginTop: 2,
   },
@@ -472,20 +496,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#241F42',
+    backgroundColor: '#E8E8E8',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
   },
   bannerBtnPrimary: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
   },
   bannerBtnTextSecondary: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#B84FFF',
+    color: '#E75A94',
   },
   bannerBtnTextPrimary: {
     fontSize: 12,
@@ -493,17 +517,31 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   heroCard: {
-    backgroundColor: '#26134D',
+    backgroundColor: '#FFF0F6',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     marginBottom: 24,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  heroTextContainer: {
+    flex: 1,
+  },
+  heroBadgeImage: {
+    width: 56,
+    height: 56,
+    marginLeft: 12,
   },
   heroLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#B4A9E0',
+    color: '#666666',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginBottom: 6,
@@ -511,13 +549,13 @@ const styles = StyleSheet.create({
   heroAmount: {
     fontSize: 40,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
-    marginBottom: 16,
+    marginBottom: 0,
   },
   balanceDivider: {
     height: 1,
-    backgroundColor: '#2E2757',
+    backgroundColor: '#E8E8E8',
     marginBottom: 16,
   },
   balanceBreakdown: {
@@ -537,18 +575,18 @@ const styles = StyleSheet.create({
   },
   breakdownLabel: {
     fontSize: 13,
-    color: '#B4A9E0',
+    color: '#666666',
   },
   breakdownAmount: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
   },
   verticalDivider: {
     width: 1,
     height: 38,
-    backgroundColor: '#2E2757',
+    backgroundColor: '#E8E8E8',
     marginHorizontal: 16,
   },
   sectionHeader: {
@@ -561,25 +599,30 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   seeAllLink: {
     fontSize: 14,
-    color: '#B84FFF',
+    color: '#E75A94',
     fontWeight: '600',
   },
   emptyCard: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     marginBottom: 20,
     alignItems: 'center',
   },
+  emptyCardImage: {
+    width: 60,
+    height: 60,
+    marginBottom: 8,
+  },
   emptyCardText: {
     fontSize: 13,
-    color: '#8A7FBD',
+    color: '#999999',
     textAlign: 'center',
   },
   carouselContainer: {
@@ -589,37 +632,37 @@ const styles = StyleSheet.create({
   },
   serviceCard: {
     width: 150,
-    backgroundColor: '#17142B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
   },
   serviceName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     marginTop: 10,
     marginBottom: 4,
   },
   serviceDueDate: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#FFC94D',
+    color: '#FFB84D',
     marginBottom: 8,
   },
   serviceAmount: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
   },
   categoriesCard: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     marginBottom: 24,
   },
   categoryRow: {
@@ -639,17 +682,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '500',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   categoryAmount: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
     height: 6,
-    backgroundColor: '#241F42',
+    backgroundColor: '#E8E8E8',
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -658,12 +701,12 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   transactionsCard: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     marginBottom: 20,
   },
   txItemRow: {
@@ -673,7 +716,7 @@ const styles = StyleSheet.create({
   },
   txItemDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
+    borderBottomColor: '#E8E8E8',
   },
   txDetails: {
     flex: 1,
@@ -681,11 +724,11 @@ const styles = StyleSheet.create({
   txTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   txSubtitle: {
     fontSize: 12,
-    color: '#8A7FBD',
+    color: '#999999',
     marginTop: 2,
   },
   txAmountContainer: {
@@ -704,11 +747,11 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 8,
-    shadowColor: '#7C3AED',
+    shadowColor: 'rgba(231,90,148,0.4)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.6,
     shadowRadius: 12,

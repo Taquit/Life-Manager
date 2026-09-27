@@ -13,11 +13,13 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { servicesApi, categoriesApi, getApiErrorMessage } from '@/services/api';
 import { Service, Category } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -209,7 +211,7 @@ export default function ServiciosScreen() {
           <SymbolView
             name={{ ios: 'plus', android: 'add', web: 'add' }}
             size={20}
-            tintColor="#F2EEFC"
+            tintColor={ThemeTokens.textPrimary}
           />
         </Pressable>
       </View>
@@ -271,6 +273,11 @@ export default function ServiciosScreen() {
           <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
         ) : services.length === 0 ? (
           <View style={styles.emptyContainer}>
+            <Image
+              source={CharacterImages.melody}
+              style={styles.emptyImage}
+              resizeMode="contain"
+            />
             <Text style={styles.emptyTitle}>No hay servicios en esta sección</Text>
             <Text style={styles.emptySubtitle}>
               Toca el botón + para registrar tus recibos de luz, agua, suscripciones o renta.
@@ -304,7 +311,7 @@ export default function ServiciosScreen() {
                   />
                   <View style={styles.serviceDetails}>
                     <Text style={styles.serviceName}>{srv.name}</Text>
-                    <Text style={[styles.serviceDueDate, isPaid && { color: '#0FAE7C' }]}>
+                    <Text style={[styles.serviceDueDate, isPaid && { color: '#A8D5BA' }]}>
                       {isPaid ? 'Pagado este mes' : dueDateText}
                     </Text>
                   </View>
@@ -326,7 +333,7 @@ export default function ServiciosScreen() {
                         <SymbolView
                           name={{ ios: 'checkmark', android: 'check', web: 'check' }}
                           size={14}
-                          tintColor="#0D0B1A"
+                          tintColor="#FFFFFF"
                         />
                       )}
                     </Pressable>
@@ -358,7 +365,7 @@ export default function ServiciosScreen() {
                 <SymbolView
                   name={{ ios: 'xmark', android: 'close', web: 'close' }}
                   size={20}
-                  tintColor="#8A7FBD"
+                  tintColor="#999999"
                 />
               </Pressable>
             </View>
@@ -369,7 +376,7 @@ export default function ServiciosScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder="Ej. CFE, Netflix, Renta"
-                placeholderTextColor="#6E6494"
+                placeholderTextColor="#999999"
                 value={formName}
                 onChangeText={setFormName}
               />
@@ -379,7 +386,7 @@ export default function ServiciosScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder="0.00"
-                placeholderTextColor="#6E6494"
+                placeholderTextColor="#999999"
                 keyboardType="decimal-pad"
                 value={formAmount}
                 onChangeText={setFormAmount}
@@ -390,7 +397,7 @@ export default function ServiciosScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder="Ej. 15 (opcional)"
-                placeholderTextColor="#6E6494"
+                placeholderTextColor="#999999"
                 keyboardType="number-pad"
                 value={formPayDay}
                 onChangeText={setFormPayDay}
@@ -401,7 +408,7 @@ export default function ServiciosScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor="#6E6494"
+                placeholderTextColor="#999999"
                 value={formDueDate}
                 onChangeText={setFormDueDate}
               />
@@ -457,7 +464,7 @@ export default function ServiciosScreen() {
                           <Text
                             style={[
                               styles.categoryChipText,
-                              isSelected && { color: '#0D0B1A', fontWeight: '700' },
+                              isSelected && { color: '#FFFFFF', fontWeight: '700' },
                             ]}
                           >
                             {cat.name}
@@ -476,7 +483,7 @@ export default function ServiciosScreen() {
                 disabled={savingForm}
               >
                 {savingForm ? (
-                  <ActivityIndicator color="#F2EEFC" />
+                  <ActivityIndicator color="#333333" />
                 ) : (
                   <Text style={styles.primaryModalButtonText}>
                     {editingService ? 'Guardar cambios' : 'Crear servicio'}
@@ -504,7 +511,7 @@ export default function ServiciosScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -517,34 +524,34 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   addButton: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 100,
   },
   heroCard: {
-    backgroundColor: '#1D1711',
+    backgroundColor: '#FFF3E0',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#4A3515',
+    borderColor: '#FFB84D',
     marginBottom: 20,
   },
   heroEyebrow: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFC94D',
+    color: '#FFB84D',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginBottom: 6,
@@ -557,20 +564,20 @@ const styles = StyleSheet.create({
   heroAmount: {
     fontSize: 30,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
   },
   pendingBadgeText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFC94D',
+    color: '#FFB84D',
   },
   segmentedControl: {
     flexDirection: 'row',
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     padding: 4,
     height: 48,
     marginBottom: 24,
@@ -582,32 +589,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentItemActive: {
-    backgroundColor: '#9B6BFF',
+    backgroundColor: '#E75A94',
   },
   segmentText: {
     fontSize: 13.5,
     fontWeight: '600',
   },
   segmentTextActive: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   segmentTextInactive: {
-    color: '#B4A9E0',
+    color: '#666666',
   },
   sectionEyebrow: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7FBD',
+    color: '#999999',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 12,
   },
   listCard: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
@@ -618,7 +625,7 @@ const styles = StyleSheet.create({
   },
   serviceDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
+    borderBottomColor: '#E8E8E8',
   },
   serviceDetails: {
     flex: 1,
@@ -626,13 +633,13 @@ const styles = StyleSheet.create({
   serviceName: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     marginBottom: 3,
   },
   serviceDueDate: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#FFC94D',
+    color: '#FFB84D',
   },
   rightActions: {
     flexDirection: 'row',
@@ -641,7 +648,7 @@ const styles = StyleSheet.create({
   serviceAmount: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
     fontVariant: ['tabular-nums'],
     marginRight: 14,
   },
@@ -650,27 +657,32 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#4A4178',
+    borderColor: '#E8E8E8',
     justifyContent: 'center',
     alignItems: 'center',
   },
   checkboxCirclePaid: {
-    backgroundColor: '#0FAE7C',
-    borderColor: '#0FAE7C',
+    backgroundColor: '#A8D5BA',
+    borderColor: '#A8D5BA',
   },
   emptyContainer: {
     paddingTop: 60,
     alignItems: 'center',
   },
+  emptyImage: {
+    width: 76,
+    height: 76,
+    marginBottom: 12,
+  },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: '#333333',
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#8A7FBD',
+    color: '#999999',
     textAlign: 'center',
     paddingHorizontal: 30,
     lineHeight: 18,
@@ -678,15 +690,15 @@ const styles = StyleSheet.create({
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 4, 11, 0.85)',
+    backgroundColor: 'rgba(0, 0, 0, 0.85)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#17142B',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 36,
@@ -701,7 +713,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   modalCloseButton: {
     padding: 6,
@@ -709,18 +721,18 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#B4A9E0',
+    color: '#666666',
     marginBottom: 6,
     marginTop: 10,
   },
   textInput: {
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#F5F5F5',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#F2EEFC',
+    color: '#333333',
     fontSize: 15,
   },
   stateSelector: {
@@ -732,26 +744,26 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     alignItems: 'center',
   },
   stateOptionActivePending: {
-    backgroundColor: '#3A2B12',
-    borderColor: '#FFC94D',
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FFB84D',
   },
   stateOptionActivePaid: {
-    backgroundColor: '#0F3324',
-    borderColor: '#0FAE7C',
+    backgroundColor: '#E8F5E9',
+    borderColor: '#A8D5BA',
   },
   stateOptionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#8A7FBD',
+    color: '#999999',
   },
   stateOptionTextActive: {
-    color: '#F2EEFC',
+    color: '#333333',
     fontWeight: '700',
   },
   categoriesRow: {
@@ -762,26 +774,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
     marginRight: 8,
   },
   categoryChipActive: {
-    backgroundColor: '#7C3AED',
-    borderColor: '#7C3AED',
+    backgroundColor: '#E75A94',
+    borderColor: '#E75A94',
   },
   categoryChipText: {
     fontSize: 13,
-    color: '#B4A9E0',
+    color: '#666666',
     fontWeight: '500',
   },
   categoryChipTextActive: {
-    color: '#F2EEFC',
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   primaryModalButton: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
     height: 50,
     borderRadius: 14,
     justifyContent: 'center',
@@ -791,12 +803,12 @@ const styles = StyleSheet.create({
   primaryModalButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#FFFFFF',
   },
   deleteModalButton: {
-    backgroundColor: 'rgba(255, 92, 122, 0.1)',
+    backgroundColor: 'rgba(255, 107, 107, 0.1)',
     borderWidth: 1,
-    borderColor: '#FF5C7A',
+    borderColor: '#FF6B6B',
     height: 48,
     borderRadius: 14,
     justifyContent: 'center',
@@ -806,6 +818,6 @@ const styles = StyleSheet.create({
   deleteModalButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FF5C7A',
+    color: '#FF6B6B',
   },
 });

@@ -17,12 +17,14 @@ import { ThemeTokens, Radii } from '@/constants/theme';
 import { cardsApi, getApiErrorMessage } from '@/services/api';
 
 const COLOR_OPTIONS = [
-  '#7C3AED', // Brand Purple
-  '#39FFC4', // Neon Green
-  '#4D9EFF', // Neon Blue
-  '#FF5C7A', // Neon Red/Pink
-  '#FF9142', // Neon Orange
-  '#FFD23F', // Neon Yellow
+  '#E75A94', // Rosa My Melody
+  '#FFB6D9', // Rosa Claro
+  '#C63368', // Rosa Oscuro
+  '#A8D5BA', // Verde Suave
+  '#6B9BD1', // Azul
+  '#FFB84D', // Naranja
+  '#FF6B6B', // Rojo
+  '#333333', // Negro Grafito
 ];
 
 export default function NewCardScreen() {
@@ -224,9 +226,9 @@ export default function NewCardScreen() {
             onValueChange={setLinkedGoogle}
             trackColor={{
               false: ThemeTokens.surfaceTrack,
-              true: 'rgba(57, 255, 196, 0.3)',
+              true: ThemeTokens.brandFill,
             }}
-            thumbColor={linkedGoogle ? ThemeTokens.incomeText : ThemeTokens.placeholder}
+            thumbColor="#FFFFFF"
           />
         </View>
       </ScrollView>
@@ -239,7 +241,7 @@ export default function NewCardScreen() {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#0D0B1A" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.saveButtonText}>Guardar Tarjeta</Text>
           )}
@@ -297,7 +299,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   segmentTextActive: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
   },
   segmentTextInactive: {
     color: ThemeTokens.textSecondary,
@@ -336,7 +338,7 @@ const styles = StyleSheet.create({
   },
   colorCircleSelected: {
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: ThemeTokens.brandFill,
   },
   googlePayCard: {
     flexDirection: 'row',
@@ -376,7 +378,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveButtonText: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

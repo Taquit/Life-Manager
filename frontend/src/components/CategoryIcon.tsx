@@ -16,7 +16,7 @@ export interface CategoryIconProps {
 export function getCategoryMeta(name?: string | null, customColor?: string | null) {
   const lower = (name || '').trim().toLowerCase();
 
-  let color = customColor || ThemeTokens.categories.Otros || '#8B82B8';
+  let color = customColor || ThemeTokens.categories.Otros || '#999999';
   let icon = { ios: 'tag.fill', android: 'label', web: 'label' };
 
   if (
@@ -38,7 +38,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('taxi') ||
     lower.includes('viaje')
   ) {
-    color = customColor || ThemeTokens.categories.Transporte || '#4D9EFF';
+    color = customColor || ThemeTokens.categories.Transporte || '#6B9BD1';
     icon = { ios: 'car.fill', android: 'directions_car', web: 'directions_car' };
   } else if (
     lower.includes('servic') ||
@@ -49,7 +49,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('gas') ||
     lower.includes('telmex')
   ) {
-    color = customColor || ThemeTokens.categories.Servicios || '#FFD23F';
+    color = customColor || ThemeTokens.categories.Servicios || '#FFB84D';
     icon = { ios: 'bolt.fill', android: 'bolt', web: 'bolt' };
   } else if (
     lower.includes('entreten') ||
@@ -60,7 +60,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('spotify') ||
     lower.includes('cinepolis')
   ) {
-    color = customColor || ThemeTokens.categories.Entretenimiento || '#E14FFF';
+    color = customColor || ThemeTokens.categories.Entretenimiento || '#E75A94';
     icon = { ios: 'film.fill', android: 'movie', web: 'movie' };
   } else if (
     lower.includes('salud') ||
@@ -71,7 +71,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('medic') ||
     lower.includes('doctor')
   ) {
-    color = customColor || ThemeTokens.categories.Salud || '#FF6FB3';
+    color = customColor || ThemeTokens.categories.Salud || '#A8D5BA';
     icon = { ios: 'heart.fill', android: 'favorite', web: 'favorite' };
   } else if (
     lower.includes('hogar') ||
@@ -80,7 +80,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('depto') ||
     lower.includes('mantenimiento')
   ) {
-    color = customColor || ThemeTokens.categories.Hogar || '#2DE1C2';
+    color = customColor || ThemeTokens.categories.Hogar || '#6B9BD1';
     icon = { ios: 'house.fill', android: 'home', web: 'home' };
   } else if (
     lower.includes('compra') ||
@@ -88,7 +88,7 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('super') ||
     lower.includes('amazon')
   ) {
-    color = customColor || ThemeTokens.categories.Compras || '#9B6BFF';
+    color = customColor || ThemeTokens.categories.Compras || '#FFB6D9';
     icon = { ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' };
   } else if (
     lower.includes('nómin') ||
@@ -96,13 +96,13 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
     lower.includes('sueldo') ||
     lower.includes('salario')
   ) {
-    color = customColor || ThemeTokens.categories.Nómina || '#39FFC4';
+    color = customColor || ThemeTokens.categories.Nómina || '#A8D5BA';
     icon = { ios: 'briefcase.fill', android: 'work', web: 'work' };
   } else if (lower.includes('freelance')) {
-    color = customColor || ThemeTokens.categories.Freelance || '#4D9EFF';
+    color = customColor || ThemeTokens.categories.Freelance || '#6B9BD1';
     icon = { ios: 'laptopcomputer', android: 'computer', web: 'laptop' };
   } else if (lower.includes('otro')) {
-    color = customColor || ThemeTokens.categories.Otros || '#8B82B8';
+    color = customColor || ThemeTokens.categories.Otros || '#999999';
     icon = { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' };
   }
 
@@ -115,7 +115,7 @@ export function CategoryIcon({
   size = 40,
   iconSize = 20,
   borderRadius = Radii.icon,
-  iconColor = '#0D0B1A',
+  iconColor = '#FFFFFF',
   style,
 }: CategoryIconProps) {
   const meta = getCategoryMeta(name, color);

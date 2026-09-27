@@ -9,11 +9,13 @@ import {
   Switch,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens } from '@/constants/theme';
+import { CharacterImages } from '@/constants/images';
 import { cardsApi } from '@/services/api';
 import { Card } from '@/types';
 
@@ -76,7 +78,7 @@ export default function CardsScreen() {
           <SymbolView
             name={{ ios: 'plus', android: 'add', web: 'add' }}
             size={20}
-            tintColor="#F2EEFC"
+            tintColor="#333333"
           />
         </Pressable>
       </View>
@@ -102,6 +104,11 @@ export default function CardsScreen() {
           <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
         ) : cards.length === 0 ? (
           <View style={styles.emptyContainer}>
+            <Image
+              source={CharacterImages.melody}
+              style={styles.emptyImage}
+              resizeMode="contain"
+            />
             <Text style={styles.emptyTitle}>Sin tarjetas registradas</Text>
             <Text style={styles.emptySubtitle}>
               Agrega tus tarjetas de crédito o débito para asignarlas a tus movimientos.
@@ -119,10 +126,10 @@ export default function CardsScreen() {
             const isNu = (card.banco || '').toLowerCase().includes('nu');
             const isSantander = (card.banco || '').toLowerCase().includes('santander');
 
-            const cardBg = card.color || (isNu ? '#4A154B' : isSantander ? '#1F223D' : '#281654');
-            const chipBg = isNu ? '#6B256C' : isSantander ? '#33385E' : '#4B2C8A';
-            const chipBorder = isNu ? '#8A328C' : isSantander ? '#484F7F' : '#6039AA';
-            const dividerBg = isNu ? '#632065' : isSantander ? '#2C3154' : '#3E2777';
+            const cardBg = card.color || (isNu ? '#E75A94' : isSantander ? '#C63368' : '#FFB6D9');
+            const chipBg = isNu ? '#C63368' : isSantander ? '#C63368' : '#C63368';
+            const chipBorder = isNu ? '#FFFFFF' : isSantander ? '#FFFFFF' : '#FFFFFF';
+            const dividerBg = 'rgba(255,255,255,0.3)';
 
             return (
               <View key={card.id} style={[styles.cardContainer, { backgroundColor: cardBg }]}>
@@ -173,7 +180,7 @@ export default function CardsScreen() {
                     <SymbolView
                       name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
                       size={16}
-                      tintColor="#F2EEFC"
+                      tintColor="#FFFFFF"
                       style={{ marginRight: 8 }}
                     />
                     <Text style={styles.googlePayLabel}>Vinculada a Google Pay</Text>
@@ -182,10 +189,10 @@ export default function CardsScreen() {
                     value={card.linkedGoogle}
                     onValueChange={() => toggleGooglePay(card)}
                     trackColor={{
-                      false: '#241F42',
-                      true: '#7C3AED',
+                      false: '#E8E8E8',
+                      true: '#E75A94',
                     }}
-                    thumbColor="#F2EEFC"
+                    thumbColor="#FFFFFF"
                   />
                 </View>
               </View>
@@ -200,7 +207,7 @@ export default function CardsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0B1A',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -213,22 +220,22 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#333333',
   },
   addCardButton: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#17142B',
+    backgroundColor: '#F5F5F5',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: '#E8E8E8',
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#8A7FBD',
+    color: '#999999',
     marginBottom: 20,
   },
   scrollContent: {
@@ -240,7 +247,7 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: 'transparent',
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -251,11 +258,11 @@ const styles = StyleSheet.create({
   bankName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#FFFFFF',
   },
   cardTypeLabel: {
     fontSize: 13,
-    color: '#B4A9E0',
+    color: '#FFFFFF',
     marginTop: 2,
   },
   metallicChip: {
@@ -273,13 +280,13 @@ const styles = StyleSheet.create({
   cardNumberText: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: '#FFFFFF',
     letterSpacing: 2,
     fontVariant: ['tabular-nums'],
   },
   accountLabel: {
     fontSize: 13,
-    color: '#B4A9E0',
+    color: '#FFFFFF',
     fontWeight: '500',
   },
   creditInfoRow: {
@@ -289,7 +296,7 @@ const styles = StyleSheet.create({
   },
   creditInfoText: {
     fontSize: 12,
-    color: '#B4A9E0',
+    color: '#FFFFFF',
   },
   cardDivider: {
     height: 1,
@@ -307,34 +314,39 @@ const styles = StyleSheet.create({
   googlePayLabel: {
     fontSize: 13.5,
     fontWeight: '500',
-    color: '#F2EEFC',
+    color: '#FFFFFF',
   },
   emptyContainer: {
     paddingTop: 60,
     alignItems: 'center',
   },
+  emptyImage: {
+    width: 76,
+    height: 76,
+    marginBottom: 12,
+  },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#F2EEFC',
+    color: '#333333',
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#8A7FBD',
+    color: '#999999',
     textAlign: 'center',
     paddingHorizontal: 30,
     lineHeight: 18,
     marginBottom: 20,
   },
   emptyAddButton: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#E75A94',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 14,
   },
   emptyAddButtonText: {
-    color: '#F2EEFC',
+    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },
