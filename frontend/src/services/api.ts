@@ -12,6 +12,7 @@ import {
   Transaction,
   MonthlySummary,
   GooglePayTransactionDTO,
+  AutoTransactionDTO,
 } from '../types';
 
 export const api = axios.create({
@@ -114,6 +115,11 @@ export const transactionsApi = {
     date?: string;
   }): Promise<Transaction> => {
     const res = await api.post('/transactions', data);
+    return res.data.data;
+  },
+
+  createAuto: async (data: AutoTransactionDTO): Promise<Transaction> => {
+    const res = await api.post('/transactions/auto', data);
     return res.data.data;
   },
 

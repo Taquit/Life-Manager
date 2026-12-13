@@ -248,6 +248,18 @@ export interface GooglePayTransactionDTO {
   date?: string | null;
 }
 
+export interface AutoTransactionDTO {
+  amount: number;
+  type?: 'gasto' | 'ingreso';
+  cardLast4?: string | null;
+  bankName?: string | null;
+  merchant?: string | null;
+  note?: string | null;
+  date?: string | null;
+  origin?: string | null;
+  categoryName?: string | null;
+}
+
 // --- Summary Types ---
 export interface CategoryBreakdownDTO {
   categoryId: string;

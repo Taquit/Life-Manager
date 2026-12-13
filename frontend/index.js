@@ -28,21 +28,31 @@ const headlessNotificationListener = async ({ notification }) => {
         notificationData.time = Date.now();
       }
 
-      // Lista de paquetes permitidos (exclusivo para Google Pay / Wallet)
+      // Lista de paquetes permitidos para bancos y billeteras
       const ALLOWED_PACKAGES = [
         'com.google.android.apps.walletnfcrel',
         'com.google.android.apps.nfc.payment',
+        'com.bancomer.mbanking',
+        'co.com.lulobank.production',
+        'com.nequi.MobileApp',
       ];
 
-      const appName = (notificationData.app || '').toLowerCase();
-      const isGooglePay =
-        ALLOWED_PACKAGES.includes(notificationData.app) ||
-        appName.includes('wallet') ||
-        appName.includes('google pay') ||
-        appName.includes('gpay');
+      const packageName = (notificationData.app || '').trim();
+      const packageOrAppName = `${notificationData.app || ''} ${notificationData.title || ''}`.toLowerCase();
 
-      // Si la app de la notificacion no es de Google Pay, la ignoramos
-      if (!isGooglePay) {
+      const isAllowed =
+        ALLOWED_PACKAGES.includes(packageName) ||
+        packageOrAppName.includes('wallet') ||
+        packageOrAppName.includes('google pay') ||
+        packageOrAppName.includes('gpay') ||
+        packageOrAppName.includes('lulobank') ||
+        packageOrAppName.includes('lulo') ||
+        packageOrAppName.includes('nequi') ||
+        packageOrAppName.includes('bbva') ||
+        packageOrAppName.includes('bancomer');
+
+      // Si la app de la notificacion no pertenece a las entidades bancarias soportadas, la ignoramos
+      if (!isAllowed) {
         return;
       }
 
@@ -62,7 +72,7 @@ const headlessNotificationListener = async ({ notification }) => {
       // Procesar y registrar transaccion automatica en el backend (dispara notificacion local si es exitosa)
       const success = await notiProcesor(notificationData);
       if (success) {
-        console.log('Transaccion automatica Google Pay procesada con exito');
+        console.log('Transaccion automatica bancaria procesada con exito');
       }
     } catch (error) {
       console.error('Error processing notification:', error);

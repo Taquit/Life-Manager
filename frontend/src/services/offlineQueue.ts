@@ -1,22 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { transactionsApi } from './api';
-import { GooglePayTransactionDTO } from '../types';
+import { AutoTransactionDTO, GooglePayTransactionDTO } from '../types';
 
 const QUEUE_STORAGE_KEY = '@moneyapp_offline_gpay_queue';
 
 export const enqueueTransaction = async (
-  transaction: GooglePayTransactionDTO
+  transaction: AutoTransactionDTO | GooglePayTransactionDTO
 ): Promise<void> => {
   try {
     const currentQueueStr = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
-    const queue: GooglePayTransactionDTO[] = currentQueueStr
-      ? JSON.parse(currentQueueStr)
-      : [];
+    const queue: any[] = currentQueueStr ? JSON.parse(currentQueueStr) : [];
 
-    queue.push({
+    const txToQueue: AutoTransactionDTO = {
       ...transaction,
       date: transaction.date || new Date().toISOString(),
-    });
+    };
+
+    queue.push(txToQueue);
 
     await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
   } catch (error) {
@@ -28,7 +28,7 @@ export const getOfflineQueueCount = async (): Promise<number> => {
   try {
     const currentQueueStr = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
     if (!currentQueueStr) return 0;
-    const queue: GooglePayTransactionDTO[] = JSON.parse(currentQueueStr);
+    const queue: any[] = JSON.parse(currentQueueStr);
     return queue.length;
   } catch (error) {
     console.error('Error consultando conteo de cola offline:', error);
@@ -49,16 +49,24 @@ export const flushOfflineQueue = async (): Promise<{
       return { processed: 0, failed: 0 };
     }
 
-    const queue: GooglePayTransactionDTO[] = JSON.parse(currentQueueStr);
+    const queue: any[] = JSON.parse(currentQueueStr);
     if (queue.length === 0) {
       return { processed: 0, failed: 0 };
     }
 
-    const remainingQueue: GooglePayTransactionDTO[] = [];
+    const remainingQueue: any[] = [];
 
     for (const item of queue) {
       try {
-        await transactionsApi.createGooglePay(item);
+        const txPayload: AutoTransactionDTO = item.transaction || item;
+
+        // Si tiene los campos de AutoTransactionDTO llamamos createAuto, sino fallback a createGooglePay
+        if (typeof transactionsApi.createAuto === 'function') {
+          await transactionsApi.createAuto(txPayload);
+        } else {
+          await transactionsApi.createGooglePay(txPayload as any);
+        }
+
         processed += 1;
       } catch (error: any) {
         const status = error?.response?.status;

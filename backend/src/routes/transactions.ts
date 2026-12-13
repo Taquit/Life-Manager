@@ -8,6 +8,7 @@ import {
   MonthlySummaryDTO,
   CategoryBreakdownDTO,
   GooglePayTransactionDTO,
+  AutoTransactionDTO,
   AppEnv,
 } from "../types";
 
@@ -32,6 +33,16 @@ function mapTransactionRow(row: any): TransactionDTO {
     cardBanco: row.card_banco || row.card_bankname || null,
     cardLast4: row.card_last_4 || row.card_last4 || null,
   };
+}
+
+function isGenericNote(note: string | null | undefined): boolean {
+  if (!note || !note.trim()) return true;
+  const n = note.trim().toLowerCase();
+  if (n === "pago con google pay" || n === "google pay") return true;
+  if (n.startsWith("transaccion") || n.startsWith("transacción")) return true;
+  if (n.startsWith("ingreso de")) return true;
+  if (n === "general" || n === "automático" || n === "automatico") return true;
+  return false;
 }
 
 // GET /transactions/summary (Resumen mensual)
@@ -259,6 +270,325 @@ transactionRoutes.get("/:id", async (c) => {
   }
 });
 
+// POST /transactions/auto
+transactionRoutes.post("/auto", async (c) => {
+  const userId = c.get("userId");
+  const body: AutoTransactionDTO = await c.req.json().catch(() => ({} as any));
+
+  const amount = Number(body.amount);
+  if (body.amount === undefined || body.amount === null || isNaN(amount) || amount <= 0) {
+    return c.json(
+      {
+        error: "Monto invalido. Debe ser un numero mayor a 0",
+      },
+      400
+    );
+  }
+
+  const rawType = body.type ? String(body.type).trim().toLowerCase() : "gasto";
+  if (rawType !== "gasto" && rawType !== "ingreso") {
+    return c.json(
+      {
+        error: "Tipo invalido. Debe ser 'gasto' o 'ingreso'",
+      },
+      400
+    );
+  }
+  const type: "gasto" | "ingreso" = rawType as "gasto" | "ingreso";
+
+  const bankName =
+    body.bankName && typeof body.bankName === "string" && body.bankName.trim()
+      ? body.bankName.trim()
+      : "General";
+
+  const origin =
+    body.origin && typeof body.origin === "string" && body.origin.trim()
+      ? body.origin.trim()
+      : "automático";
+
+  const rawLast4 = body.cardLast4 ? String(body.cardLast4).trim() : "";
+  const cardLast4 = /^\d{4}$/.test(rawLast4) ? rawLast4 : null;
+
+  try {
+    const { cardTable, categoryTable, transactionTable } = await getTables();
+
+    // 1. Card resolution
+    let cardRow: any = null;
+
+    if (cardLast4) {
+      const cardByLast4Query = `
+        SELECT * FROM ${cardTable}
+        WHERE user_id = $1 AND (last_4 = $2 OR last4 = $2)
+        ORDER BY id ASC
+        LIMIT 1;
+      `;
+      const cardRes = await query(cardByLast4Query, [userId, cardLast4]);
+      if (cardRes.rows.length > 0) {
+        cardRow = cardRes.rows[0];
+      }
+    }
+
+    if (!cardRow) {
+      const cardByBankQuery = `
+        SELECT * FROM ${cardTable}
+        WHERE user_id = $1 AND (LOWER(banco) = LOWER($2) OR LOWER(bankname) = LOWER($2))
+        ORDER BY id ASC
+        LIMIT 1;
+      `;
+      const cardRes = await query(cardByBankQuery, [userId, bankName]);
+      if (cardRes.rows.length > 0) {
+        cardRow = cardRes.rows[0];
+      }
+    }
+
+    if (!cardRow) {
+      let cardColor = "#7C3AED";
+      const bankLower = bankName.toLowerCase();
+      if (bankLower.includes("bbva")) {
+        cardColor = "#004481";
+      } else if (bankLower.includes("lulo")) {
+        cardColor = "#A3E635";
+      } else if (bankLower.includes("nequi")) {
+        cardColor = "#9B51E0";
+      } else if (bankLower.includes("google")) {
+        cardColor = "#4285F4";
+      }
+
+      const alias = cardLast4 ? `Tarjeta •••• ${cardLast4}` : `Cuenta ${bankName}`;
+      const last4Val = cardLast4 || "0000";
+      const linkedGoogle = bankLower.includes("google");
+
+      const insertCardSql = `
+        INSERT INTO ${cardTable} (user_id, banco, bankname, alias, type, last_4, last4, color, linked_google)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING *;
+      `;
+      const cardValues = [
+        userId,
+        bankName,
+        bankName,
+        alias,
+        "debito",
+        last4Val,
+        last4Val,
+        cardColor,
+        linkedGoogle,
+      ];
+      const newCardRes = await query(insertCardSql, cardValues);
+      cardRow = newCardRes.rows[0];
+    }
+
+    // 2. Category resolution
+    let categoryRow: any = null;
+    const customCategoryName =
+      body.categoryName && typeof body.categoryName === "string" && body.categoryName.trim()
+        ? body.categoryName.trim()
+        : null;
+
+    if (customCategoryName) {
+      const catQuery = `
+        SELECT * FROM ${categoryTable}
+        WHERE LOWER(name) = LOWER($1)
+          AND (user_id = $2 OR user_id IS NULL)
+        ORDER BY (user_id IS NOT NULL) DESC, id ASC
+        LIMIT 1;
+      `;
+      const catRes = await query(catQuery, [customCategoryName, userId]);
+      if (catRes.rows.length > 0) {
+        categoryRow = catRes.rows[0];
+      }
+    }
+
+    if (!categoryRow) {
+      if (type === "ingreso") {
+        const incomeCatQuery = `
+          SELECT * FROM ${categoryTable}
+          WHERE (LOWER(name) = 'transferencias recibidas' OR LOWER(name) = 'ingresos')
+            AND type = 'ingreso'
+            AND (user_id = $1 OR user_id IS NULL)
+          ORDER BY (user_id IS NOT NULL) DESC, id ASC
+          LIMIT 1;
+        `;
+        const catRes = await query(incomeCatQuery, [userId]);
+        if (catRes.rows.length > 0) {
+          categoryRow = catRes.rows[0];
+        } else {
+          const insertCatSql = `
+            INSERT INTO ${categoryTable} (user_id, name, type, color, icon)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING *;
+          `;
+          const newCatRes = await query(insertCatSql, [
+            userId,
+            "Transferencias recibidas",
+            "ingreso",
+            "#10B981",
+            "arrow-down-left",
+          ]);
+          categoryRow = newCatRes.rows[0];
+        }
+      } else {
+        const expenseCatQuery = `
+          SELECT * FROM ${categoryTable}
+          WHERE (LOWER(name) = 'transferencias' OR LOWER(name) = 'general')
+            AND type = 'gasto'
+            AND (user_id = $1 OR user_id IS NULL)
+          ORDER BY (user_id IS NOT NULL) DESC, id ASC
+          LIMIT 1;
+        `;
+        const catRes = await query(expenseCatQuery, [userId]);
+        if (catRes.rows.length > 0) {
+          categoryRow = catRes.rows[0];
+        } else {
+          const insertCatSql = `
+            INSERT INTO ${categoryTable} (user_id, name, type, color, icon)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING *;
+          `;
+          const newCatRes = await query(insertCatSql, [
+            userId,
+            "Transferencias",
+            "gasto",
+            "#7C3AED",
+            "contactless",
+          ]);
+          categoryRow = newCatRes.rows[0];
+        }
+      }
+    }
+
+    // 3. Date handling
+    let txDate = new Date();
+    if (body.date) {
+      const parsedDate = new Date(body.date);
+      if (!isNaN(parsedDate.getTime())) {
+        txDate = parsedDate;
+      }
+    }
+
+    const note =
+      body.note ||
+      body.merchant ||
+      (type === "ingreso" ? `Ingreso de ${bankName}` : `Transaccion ${bankName}`);
+
+    // 4. Cross-app deduplication (+/- 2 minutes window)
+    const windowMinutes = 2;
+    const windowStart = new Date(txDate.getTime() - windowMinutes * 60 * 1000);
+    const windowEnd = new Date(txDate.getTime() + windowMinutes * 60 * 1000);
+
+    const dedupQuery = `
+      SELECT
+        t.*,
+        c.name AS category_name,
+        c.color AS category_color,
+        c.icon AS category_icon,
+        cd.banco AS card_banco,
+        cd.bankname AS card_bankname,
+        cd.last_4 AS card_last_4,
+        cd.last4 AS card_last4
+      FROM ${transactionTable} t
+      LEFT JOIN ${categoryTable} c ON t.category_id = c.id
+      LEFT JOIN ${cardTable} cd ON t.card_id = cd.id
+      WHERE t.user_id = $1
+        AND t.amount = $2
+        AND t.type = $3
+        AND (t.is_auto = true OR t.origin LIKE 'automático%')
+        AND t.date >= $4
+        AND t.date <= $5
+      ORDER BY t.date DESC
+      LIMIT 1;
+    `;
+    const dedupRes = await query(dedupQuery, [
+      userId,
+      amount,
+      type,
+      windowStart,
+      windowEnd,
+    ]);
+
+    if (dedupRes.rows.length > 0) {
+      let existingRow = dedupRes.rows[0];
+
+      // If incoming payload has a richer note/merchant than existing, update existing record's note/title
+      const existingNote = existingRow.note || existingRow.title;
+      if (isGenericNote(existingNote) && !isGenericNote(note)) {
+        const updateNoteSql = `
+          UPDATE ${transactionTable}
+          SET note = $1, title = $1
+          WHERE id = $2 AND user_id = $3
+          RETURNING *;
+        `;
+        const updateRes = await query(updateNoteSql, [note, existingRow.id, userId]);
+        if (updateRes.rows.length > 0) {
+          existingRow = { ...existingRow, note, title: note };
+        }
+      }
+
+      return c.json(
+        {
+          message: "Transaccion ya registrada previamente (deduplicada por pago cruzado NFC/Banco)",
+          data: mapTransactionRow(existingRow),
+        },
+        200
+      );
+    }
+
+    // 5. Insert transaction
+    const insertTxSql = `
+      INSERT INTO ${transactionTable} (user_id, category_id, card_id, type, amount, date, note, title, origin, is_auto)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING *;
+    `;
+    const txValues = [
+      userId,
+      categoryRow.id,
+      cardRow.id,
+      type,
+      amount,
+      txDate,
+      note,
+      note,
+      origin,
+      true,
+    ];
+    const txRes = await query(insertTxSql, txValues);
+    const savedTx = txRes.rows[0];
+
+    const transactionData: TransactionDTO = {
+      id: String(savedTx.id),
+      userId: savedTx.user_id,
+      categoryId: String(categoryRow.id),
+      cardId: String(cardRow.id),
+      type: savedTx.type || type,
+      amount: Number(savedTx.amount),
+      date: savedTx.date ? new Date(savedTx.date).toISOString() : txDate.toISOString(),
+      note: savedTx.note || savedTx.title || note,
+      origin: savedTx.origin || origin,
+      categoryName: categoryRow.name || null,
+      categoryColor: categoryRow.color || null,
+      categoryIcon: categoryRow.icon || null,
+      cardBanco: cardRow.banco || cardRow.bankname || bankName,
+      cardLast4: cardRow.last_4 || cardRow.last4 || (cardLast4 || "0000"),
+    };
+
+    return c.json(
+      {
+        message: "Transaccion automatica registrada correctamente",
+        data: transactionData,
+      },
+      201
+    );
+  } catch (err: any) {
+    return c.json(
+      {
+        error: "Error procesando transaccion automatica",
+        details: err.detail || err.message,
+      },
+      500
+    );
+  }
+});
+
 // POST /transactions/google-pay
 transactionRoutes.post("/google-pay", async (c) => {
   const userId = c.get("userId");
@@ -354,7 +684,7 @@ transactionRoutes.post("/google-pay", async (c) => {
     const origin = "automático_google_pay";
     const type = "gasto";
 
-    // Deduplicacion: +/- 2 minutos respecto a txDate
+    // Deduplicacion cruzada: +/- 2 minutos respecto a txDate
     const windowMinutes = 2;
     const windowStart = new Date(txDate.getTime() - windowMinutes * 60 * 1000);
     const windowEnd = new Date(txDate.getTime() + windowMinutes * 60 * 1000);
@@ -373,28 +703,44 @@ transactionRoutes.post("/google-pay", async (c) => {
       LEFT JOIN ${categoryTable} c ON t.category_id = c.id
       LEFT JOIN ${cardTable} cd ON t.card_id = cd.id
       WHERE t.user_id = $1
-        AND t.card_id = $2
-        AND t.amount = $3
-        AND t.origin = $4
-        AND t.date >= $5
-        AND t.date <= $6
+        AND t.amount = $2
+        AND t.type = $3
+        AND (t.is_auto = true OR t.origin LIKE 'automático%')
+        AND t.date >= $4
+        AND t.date <= $5
       ORDER BY t.date DESC
       LIMIT 1;
     `;
     const dedupRes = await query(dedupQuery, [
       userId,
-      cardRow.id,
       amount,
-      origin,
+      type,
       windowStart,
       windowEnd,
     ]);
 
     if (dedupRes.rows.length > 0) {
+      let existingRow = dedupRes.rows[0];
+
+      // If incoming payload has a richer note/merchant than existing, update existing record's note/title
+      const existingNote = existingRow.note || existingRow.title;
+      if (isGenericNote(existingNote) && !isGenericNote(note)) {
+        const updateNoteSql = `
+          UPDATE ${transactionTable}
+          SET note = $1, title = $1
+          WHERE id = $2 AND user_id = $3
+          RETURNING *;
+        `;
+        const updateRes = await query(updateNoteSql, [note, existingRow.id, userId]);
+        if (updateRes.rows.length > 0) {
+          existingRow = { ...existingRow, note, title: note };
+        }
+      }
+
       return c.json(
         {
-          message: "Transaccion ya registrada previamente (deduplicada)",
-          data: mapTransactionRow(dedupRes.rows[0]),
+          message: "Transaccion ya registrada previamente (deduplicada por pago cruzado NFC/Banco)",
+          data: mapTransactionRow(existingRow),
         },
         200
       );
