@@ -18,9 +18,11 @@ export function getPool(): Pool {
       ssl: {
         rejectUnauthorized: false,
       },
-      max: 10,
+      // Cada instancia de Lambda atiende una peticion a la vez: una conexion basta.
+      max: 1,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 15000,
+      // Con los 2 reintentos de query() cabe en los 20 s de limite de la Lambda.
+      connectionTimeoutMillis: 5000,
     });
 
     pool.on("error", (err) => {
@@ -188,7 +190,13 @@ export async function ensureSchemaConstraints(tables: Record<string, string>): P
           );
         }
 
-        for (const sql of ddlStatements) {
+        // Este codigo corre en cada arranque en frio: solo se altera la tabla si falta la columna.
+        const columnExists = (sql: string): boolean => {
+          const match = sql.match(/^ALTER TABLE (\S+) ADD COLUMN IF NOT EXISTS (\w+)/);
+          return Boolean(match && existingCols.get(getTableRawName(match[1]))?.has(match[2]));
+        };
+
+        for (const sql of ddlStatements.filter((statement) => !columnExists(statement))) {
           try {
             await query(sql);
           } catch (err: any) {
