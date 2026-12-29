@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
-  ScrollView,
   Switch,
   ActivityIndicator,
   Alert,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { cardsApi, getApiErrorMessage } from '@/services/api';
 import { Card } from '@/types';
@@ -156,158 +156,160 @@ export default function EditCardPage() {
       {isLoading ? (
         <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Selector Tipo Débito / Crédito */}
-          <View style={styles.segmentedControl}>
-            <Pressable
-              style={[styles.segmentItem, !isCredit && styles.segmentItemActive]}
-              onPress={() => setItemData({ ...itemData, type: 'debito' })}
-            >
-              <Text style={[styles.segmentText, !isCredit && styles.segmentTextActive]}>
-                Débito
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.segmentItem, isCredit && styles.segmentItemActive]}
-              onPress={() => setItemData({ ...itemData, type: 'credito' })}
-            >
-              <Text style={[styles.segmentText, isCredit && styles.segmentTextActive]}>
-                Crédito
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Banco */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Banco o Institución</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Ej: BBVA, Santander, Nu..."
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={itemData.banco || ''}
-              onChangeText={(text) => setItemData({ ...itemData, banco: text })}
-            />
-          </View>
-
-          {/* Alias */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Alias / Nombre para identificarla</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Ej: Tarjeta Nómina, Gastos Diarios..."
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={itemData.alias || ''}
-              onChangeText={(text) => setItemData({ ...itemData, alias: text })}
-            />
-          </View>
-
-          {/* Últimos 4 dígitos */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Últimos 4 dígitos</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="4321"
-              placeholderTextColor={ThemeTokens.placeholder}
-              maxLength={4}
-              keyboardType="number-pad"
-              value={itemData.last4 || ''}
-              onChangeText={(text) => setItemData({ ...itemData, last4: text })}
-            />
-          </View>
-
-          {/* Datos de Crédito si aplica */}
-          {isCredit && (
-            <View style={styles.creditRow}>
-              <View style={[styles.fieldSection, { flex: 1, marginRight: 10 }]}>
-                <Text style={styles.label}>Día de corte</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Ej: 15"
-                  placeholderTextColor={ThemeTokens.placeholder}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  value={cutDayStr}
-                  onChangeText={setCutDayStr}
-                />
-              </View>
-              <View style={[styles.fieldSection, { flex: 1, marginLeft: 10 }]}>
-                <Text style={styles.label}>Día límite de pago</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Ej: 5"
-                  placeholderTextColor={ThemeTokens.placeholder}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  value={payDayStr}
-                  onChangeText={setPayDayStr}
-                />
-              </View>
+        <KeyboardAvoider>
+          <FormScrollView contentContainerStyle={styles.scrollContent}>
+            {/* Selector Tipo Débito / Crédito */}
+            <View style={styles.segmentedControl}>
+              <Pressable
+                style={[styles.segmentItem, !isCredit && styles.segmentItemActive]}
+                onPress={() => setItemData({ ...itemData, type: 'debito' })}
+              >
+                <Text style={[styles.segmentText, !isCredit && styles.segmentTextActive]}>
+                  Débito
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.segmentItem, isCredit && styles.segmentItemActive]}
+                onPress={() => setItemData({ ...itemData, type: 'credito' })}
+              >
+                <Text style={[styles.segmentText, isCredit && styles.segmentTextActive]}>
+                  Crédito
+                </Text>
+              </Pressable>
             </View>
-          )}
 
-          {/* Switch Google Pay */}
-          <View style={styles.switchRow}>
-            <View style={styles.switchInfo}>
-              <SymbolView
-                name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
-                size={20}
-                tintColor={ThemeTokens.brandSoftText}
+            {/* Banco */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Banco o Institución</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ej: BBVA, Santander, Nu..."
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={itemData.banco || ''}
+                onChangeText={(text) => setItemData({ ...itemData, banco: text })}
               />
-              <Text style={styles.switchLabel}>Vinculada a Google Pay</Text>
             </View>
-            <Switch
-              value={Boolean(itemData.linkedGoogle)}
-              onValueChange={(val) => setItemData({ ...itemData, linkedGoogle: val })}
-              trackColor={{ false: ThemeTokens.surfaceTrack, true: ThemeTokens.brandFill }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
 
-          {/* Selector de Color */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Color de la tarjeta</Text>
-            <View style={styles.colorsGrid}>
-              {COLOR_OPTIONS.map((c) => (
-                <Pressable
-                  key={c}
-                  style={[
-                    styles.colorCircle,
-                    { backgroundColor: c },
-                    itemData.color === c && styles.colorCircleSelected,
-                  ]}
-                  onPress={() => setItemData({ ...itemData, color: c })}
-                />
-              ))}
+            {/* Alias */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Alias / Nombre para identificarla</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ej: Tarjeta Nómina, Gastos Diarios..."
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={itemData.alias || ''}
+                onChangeText={(text) => setItemData({ ...itemData, alias: text })}
+              />
             </View>
-          </View>
 
-          {/* Botón Guardar */}
-          <Pressable
-            style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
-            onPress={handleSave}
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.saveButtonText}>Guardar Cambios</Text>
+            {/* Últimos 4 dígitos */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Últimos 4 dígitos</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="4321"
+                placeholderTextColor={ThemeTokens.placeholder}
+                maxLength={4}
+                keyboardType="number-pad"
+                value={itemData.last4 || ''}
+                onChangeText={(text) => setItemData({ ...itemData, last4: text })}
+              />
+            </View>
+
+            {/* Datos de Crédito si aplica */}
+            {isCredit && (
+              <View style={styles.creditRow}>
+                <View style={[styles.fieldSection, { flex: 1, marginRight: 10 }]}>
+                  <Text style={styles.label}>Día de corte</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="Ej: 15"
+                    placeholderTextColor={ThemeTokens.placeholder}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    value={cutDayStr}
+                    onChangeText={setCutDayStr}
+                  />
+                </View>
+                <View style={[styles.fieldSection, { flex: 1, marginLeft: 10 }]}>
+                  <Text style={styles.label}>Día límite de pago</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="Ej: 5"
+                    placeholderTextColor={ThemeTokens.placeholder}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    value={payDayStr}
+                    onChangeText={setPayDayStr}
+                  />
+                </View>
+              </View>
             )}
-          </Pressable>
 
-          {/* Botón Eliminar */}
-          <Pressable
-            style={[styles.deleteBottomButton, isDeleting && { opacity: 0.7 }]}
-            onPress={handleDelete}
-            disabled={isDeleting}
-          >
-            <SymbolView
-              name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-              size={18}
-              tintColor={ThemeTokens.expenseText}
-            />
-            <Text style={styles.deleteBottomButtonText}>Eliminar Tarjeta</Text>
-          </Pressable>
-        </ScrollView>
+            {/* Switch Google Pay */}
+            <View style={styles.switchRow}>
+              <View style={styles.switchInfo}>
+                <SymbolView
+                  name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
+                  size={20}
+                  tintColor={ThemeTokens.brandSoftText}
+                />
+                <Text style={styles.switchLabel}>Vinculada a Google Pay</Text>
+              </View>
+              <Switch
+                value={Boolean(itemData.linkedGoogle)}
+                onValueChange={(val) => setItemData({ ...itemData, linkedGoogle: val })}
+                trackColor={{ false: ThemeTokens.surfaceTrack, true: ThemeTokens.brandFill }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Selector de Color */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Color de la tarjeta</Text>
+              <View style={styles.colorsGrid}>
+                {COLOR_OPTIONS.map((c) => (
+                  <Pressable
+                    key={c}
+                    style={[
+                      styles.colorCircle,
+                      { backgroundColor: c },
+                      itemData.color === c && styles.colorCircleSelected,
+                    ]}
+                    onPress={() => setItemData({ ...itemData, color: c })}
+                  />
+                ))}
+              </View>
+            </View>
+
+            {/* Botón Guardar */}
+            <Pressable
+              style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
+              onPress={handleSave}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.saveButtonText}>Guardar Cambios</Text>
+              )}
+            </Pressable>
+
+            {/* Botón Eliminar */}
+            <Pressable
+              style={[styles.deleteBottomButton, isDeleting && { opacity: 0.7 }]}
+              onPress={handleDelete}
+              disabled={isDeleting}
+            >
+              <SymbolView
+                name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                size={18}
+                tintColor={ThemeTokens.expenseText}
+              />
+              <Text style={styles.deleteBottomButtonText}>Eliminar Tarjeta</Text>
+            </Pressable>
+          </FormScrollView>
+        </KeyboardAvoider>
       )}
     </SafeAreaView>
   );

@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { transactionsApi, categoriesApi, cardsApi, getApiErrorMessage } from '@/services/api';
 import { Transaction, Category, Card } from '@/types';
@@ -160,164 +161,166 @@ export default function EditTransaccionPage() {
       {isLoading ? (
         <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Monto */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Monto ($)</Text>
-            <TextInput
-              style={styles.amountInput}
-              keyboardType="decimal-pad"
-              value={amountStr}
-              onChangeText={setAmountStr}
-              placeholder="0.00"
-              placeholderTextColor={ThemeTokens.placeholder}
-            />
-          </View>
-
-          {/* Concepto / Nota */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Concepto o nota</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Ej: Despensa, Gasolina, Cena..."
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={itemData.note || ''}
-              onChangeText={(text) => setItemData({ ...itemData, note: text })}
-            />
-          </View>
-
-          {/* Categoría */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Categoría</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalChips}>
-              <Pressable
-                style={[
-                  styles.chip,
-                  itemData.categoryId === null && styles.chipActive,
-                ]}
-                onPress={() => setItemData({ ...itemData, categoryId: null })}
-              >
-                <Text style={[styles.chipText, itemData.categoryId === null && styles.chipTextActive]}>
-                  Sin categoría
-                </Text>
-              </Pressable>
-              {categories.map((cat) => {
-                const isSelected = itemData.categoryId === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    style={[
-                      styles.chip,
-                      isSelected && { backgroundColor: cat.color || ThemeTokens.brandFill, borderColor: cat.color || ThemeTokens.brandFill },
-                    ]}
-                    onPress={() => setItemData({ ...itemData, categoryId: cat.id })}
-                  >
-                    <CategoryIcon
-                      name={cat.name}
-                      color={isSelected ? '#FFFFFF' : cat.color}
-                      size={20}
-                      iconSize={12}
-                      borderRadius={5}
-                      style={{ marginRight: 6 }}
-                    />
-                    <Text style={[styles.chipText, isSelected && { color: '#FFFFFF', fontWeight: '700' }]}>
-                      {cat.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          {/* Tarjeta */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Tarjeta asociada</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalChips}>
-              <Pressable
-                style={[
-                  styles.chip,
-                  itemData.cardId === null && styles.chipActive,
-                ]}
-                onPress={() => setItemData({ ...itemData, cardId: null })}
-              >
-                <Text style={[styles.chipText, itemData.cardId === null && styles.chipTextActive]}>
-                  Efectivo / Ninguna
-                </Text>
-              </Pressable>
-              {cards.map((card) => {
-                const isSelected = itemData.cardId === card.id;
-                return (
-                  <Pressable
-                    key={card.id}
-                    style={[
-                      styles.chip,
-                      isSelected && { backgroundColor: card.color || ThemeTokens.brandFill, borderColor: card.color || ThemeTokens.brandFill },
-                    ]}
-                    onPress={() => setItemData({ ...itemData, cardId: card.id })}
-                  >
-                    <Text style={[styles.chipText, isSelected && { color: '#FFFFFF', fontWeight: '700' }]}>
-                      {card.banco} (•••• {card.last4})
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          {/* Fecha */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Fecha</Text>
-            <Pressable style={styles.datePickerButton} onPress={() => setShowDatePicker(true)}>
-              <SymbolView
-                name={{ ios: 'calendar', android: 'event', web: 'event' }}
-                size={18}
-                tintColor={ThemeTokens.textSecondary}
+        <KeyboardAvoider>
+          <FormScrollView contentContainerStyle={styles.scrollContent}>
+            {/* Monto */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Monto ($)</Text>
+              <TextInput
+                style={styles.amountInput}
+                keyboardType="decimal-pad"
+                value={amountStr}
+                onChangeText={setAmountStr}
+                placeholder="0.00"
+                placeholderTextColor={ThemeTokens.placeholder}
               />
-              <Text style={styles.datePickerText}>{date.toLocaleDateString('es-MX')}</Text>
-            </Pressable>
-            {showDatePicker && (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                display="default"
-                onChange={onChangeDate}
-              />
-            )}
-          </View>
-
-          {/* Switch Google Pay */}
-          <View style={styles.switchRow}>
-            <View style={styles.switchInfo}>
-              <SymbolView
-                name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
-                size={20}
-                tintColor={ThemeTokens.brandSoftText}
-              />
-              <Text style={styles.switchLabel}>Pago con Google Pay</Text>
             </View>
-            <Switch
-              value={isAuto}
-              onValueChange={(val) =>
-                setItemData({ ...itemData, origin: val ? 'automático_google_pay' : 'manual' })
-              }
-              trackColor={{ false: ThemeTokens.surfaceTrack, true: ThemeTokens.brandFill }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
 
-          {/* Botón Guardar */}
-          <Pressable
-            style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
-            onPress={handleSave}
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.saveButtonText}>Guardar Cambios</Text>
-            )}
-          </Pressable>
-        </ScrollView>
+            {/* Concepto / Nota */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Concepto o nota</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ej: Despensa, Gasolina, Cena..."
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={itemData.note || ''}
+                onChangeText={(text) => setItemData({ ...itemData, note: text })}
+              />
+            </View>
+
+            {/* Categoría */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Categoría</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalChips}>
+                <Pressable
+                  style={[
+                    styles.chip,
+                    itemData.categoryId === null && styles.chipActive,
+                  ]}
+                  onPress={() => setItemData({ ...itemData, categoryId: null })}
+                >
+                  <Text style={[styles.chipText, itemData.categoryId === null && styles.chipTextActive]}>
+                    Sin categoría
+                  </Text>
+                </Pressable>
+                {categories.map((cat) => {
+                  const isSelected = itemData.categoryId === cat.id;
+                  return (
+                    <Pressable
+                      key={cat.id}
+                      style={[
+                        styles.chip,
+                        isSelected && { backgroundColor: cat.color || ThemeTokens.brandFill, borderColor: cat.color || ThemeTokens.brandFill },
+                      ]}
+                      onPress={() => setItemData({ ...itemData, categoryId: cat.id })}
+                    >
+                      <CategoryIcon
+                        name={cat.name}
+                        color={isSelected ? '#FFFFFF' : cat.color}
+                        size={20}
+                        iconSize={12}
+                        borderRadius={5}
+                        style={{ marginRight: 6 }}
+                      />
+                      <Text style={[styles.chipText, isSelected && { color: '#FFFFFF', fontWeight: '700' }]}>
+                        {cat.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* Tarjeta */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Tarjeta asociada</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalChips}>
+                <Pressable
+                  style={[
+                    styles.chip,
+                    itemData.cardId === null && styles.chipActive,
+                  ]}
+                  onPress={() => setItemData({ ...itemData, cardId: null })}
+                >
+                  <Text style={[styles.chipText, itemData.cardId === null && styles.chipTextActive]}>
+                    Efectivo / Ninguna
+                  </Text>
+                </Pressable>
+                {cards.map((card) => {
+                  const isSelected = itemData.cardId === card.id;
+                  return (
+                    <Pressable
+                      key={card.id}
+                      style={[
+                        styles.chip,
+                        isSelected && { backgroundColor: card.color || ThemeTokens.brandFill, borderColor: card.color || ThemeTokens.brandFill },
+                      ]}
+                      onPress={() => setItemData({ ...itemData, cardId: card.id })}
+                    >
+                      <Text style={[styles.chipText, isSelected && { color: '#FFFFFF', fontWeight: '700' }]}>
+                        {card.banco} (•••• {card.last4})
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* Fecha */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Fecha</Text>
+              <Pressable style={styles.datePickerButton} onPress={() => setShowDatePicker(true)}>
+                <SymbolView
+                  name={{ ios: 'calendar', android: 'event', web: 'event' }}
+                  size={18}
+                  tintColor={ThemeTokens.textSecondary}
+                />
+                <Text style={styles.datePickerText}>{date.toLocaleDateString('es-MX')}</Text>
+              </Pressable>
+              {showDatePicker && (
+                <DateTimePicker
+                  value={date}
+                  mode="date"
+                  display="default"
+                  onChange={onChangeDate}
+                />
+              )}
+            </View>
+
+            {/* Switch Google Pay */}
+            <View style={styles.switchRow}>
+              <View style={styles.switchInfo}>
+                <SymbolView
+                  name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
+                  size={20}
+                  tintColor={ThemeTokens.brandSoftText}
+                />
+                <Text style={styles.switchLabel}>Pago con Google Pay</Text>
+              </View>
+              <Switch
+                value={isAuto}
+                onValueChange={(val) =>
+                  setItemData({ ...itemData, origin: val ? 'automático_google_pay' : 'manual' })
+                }
+                trackColor={{ false: ThemeTokens.surfaceTrack, true: ThemeTokens.brandFill }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Botón Guardar */}
+            <Pressable
+              style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
+              onPress={handleSave}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.saveButtonText}>Guardar Cambios</Text>
+              )}
+            </Pressable>
+          </FormScrollView>
+        </KeyboardAvoider>
       )}
     </SafeAreaView>
   );

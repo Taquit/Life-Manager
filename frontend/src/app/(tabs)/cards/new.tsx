@@ -5,7 +5,6 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  ScrollView,
   Switch,
   ActivityIndicator,
   Alert,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { cardsApi, getApiErrorMessage } from '@/services/api';
 
@@ -84,169 +84,171 @@ export default function NewCardScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Type selector */}
-        <View style={styles.segmentedControl}>
-          <Pressable
-            style={[
-              styles.segmentItem,
-              !isCredit && { backgroundColor: ThemeTokens.brandFill },
-            ]}
-            onPress={() => setType('debito')}
-          >
-            <Text
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Type selector */}
+          <View style={styles.segmentedControl}>
+            <Pressable
               style={[
-                styles.segmentText,
-                !isCredit ? styles.segmentTextActive : styles.segmentTextInactive,
+                styles.segmentItem,
+                !isCredit && { backgroundColor: ThemeTokens.brandFill },
               ]}
+              onPress={() => setType('debito')}
             >
-              Débito
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[
-              styles.segmentItem,
-              isCredit && { backgroundColor: ThemeTokens.brandFill },
-            ]}
-            onPress={() => setType('credito')}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                isCredit ? styles.segmentTextActive : styles.segmentTextInactive,
-              ]}
-            >
-              Crédito
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Card Form */}
-        <View style={styles.fieldSection}>
-          <Text style={styles.label}>Alias de la tarjeta (opcional, ej. Nómina, Personal)</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Ej: Nómina, Personal, Gastos diarios..."
-            placeholderTextColor={ThemeTokens.placeholder}
-            value={alias}
-            onChangeText={setAlias}
-          />
-        </View>
-
-        <View style={styles.fieldSection}>
-          <Text style={styles.label}>Banco o Institución</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Ej: BBVA, Nu, Santander, Banorte..."
-            placeholderTextColor={ThemeTokens.placeholder}
-            value={banco}
-            onChangeText={setBanco}
-          />
-        </View>
-
-        <View style={styles.fieldSection}>
-          <Text style={styles.label}>Últimos 4 dígitos</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="1234"
-            placeholderTextColor={ThemeTokens.placeholder}
-            keyboardType="number-pad"
-            maxLength={4}
-            value={last4}
-            onChangeText={setLast4}
-          />
-        </View>
-
-        {/* Credit details if credit */}
-        {isCredit && (
-          <View style={styles.creditDetailsRow}>
-            <View style={[styles.fieldSection, { flex: 1 }]}>
-              <Text style={styles.label}>Día de corte</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="1 - 31"
-                placeholderTextColor={ThemeTokens.placeholder}
-                keyboardType="number-pad"
-                maxLength={2}
-                value={cutDay}
-                onChangeText={setCutDay}
-              />
-            </View>
-            <View style={[styles.fieldSection, { flex: 1 }]}>
-              <Text style={styles.label}>Día de pago</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="1 - 31"
-                placeholderTextColor={ThemeTokens.placeholder}
-                keyboardType="number-pad"
-                maxLength={2}
-                value={payDay}
-                onChangeText={setPayDay}
-              />
-            </View>
-          </View>
-        )}
-
-        {/* Card Accent Color */}
-        <View style={styles.fieldSection}>
-          <Text style={styles.label}>Color de la tarjeta</Text>
-          <View style={styles.colorsRow}>
-            {COLOR_OPTIONS.map((c) => (
-              <Pressable
-                key={c}
+              <Text
                 style={[
-                  styles.colorCircle,
-                  { backgroundColor: c },
-                  color === c && styles.colorCircleSelected,
+                  styles.segmentText,
+                  !isCredit ? styles.segmentTextActive : styles.segmentTextInactive,
                 ]}
-                onPress={() => setColor(c)}
-              />
-            ))}
-          </View>
-        </View>
-
-        {/* Google Pay Toggle */}
-        <View style={styles.googlePayCard}>
-          <View style={styles.googlePayInfo}>
-            <SymbolView
-              name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
-              size={20}
-              tintColor={ThemeTokens.incomeText}
-              style={{ marginRight: 10 }}
-            />
-            <View>
-              <Text style={styles.googlePayTitle}>Vincular a Google Pay</Text>
-              <Text style={styles.googlePaySubtitle}>
-                Captura automáticamente compras hechas con esta tarjeta
+              >
+                Débito
               </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.segmentItem,
+                isCredit && { backgroundColor: ThemeTokens.brandFill },
+              ]}
+              onPress={() => setType('credito')}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  isCredit ? styles.segmentTextActive : styles.segmentTextInactive,
+                ]}
+              >
+                Crédito
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Card Form */}
+          <View style={styles.fieldSection}>
+            <Text style={styles.label}>Alias de la tarjeta (opcional, ej. Nómina, Personal)</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Ej: Nómina, Personal, Gastos diarios..."
+              placeholderTextColor={ThemeTokens.placeholder}
+              value={alias}
+              onChangeText={setAlias}
+            />
+          </View>
+
+          <View style={styles.fieldSection}>
+            <Text style={styles.label}>Banco o Institución</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Ej: BBVA, Nu, Santander, Banorte..."
+              placeholderTextColor={ThemeTokens.placeholder}
+              value={banco}
+              onChangeText={setBanco}
+            />
+          </View>
+
+          <View style={styles.fieldSection}>
+            <Text style={styles.label}>Últimos 4 dígitos</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="1234"
+              placeholderTextColor={ThemeTokens.placeholder}
+              keyboardType="number-pad"
+              maxLength={4}
+              value={last4}
+              onChangeText={setLast4}
+            />
+          </View>
+
+          {/* Credit details if credit */}
+          {isCredit && (
+            <View style={styles.creditDetailsRow}>
+              <View style={[styles.fieldSection, { flex: 1 }]}>
+                <Text style={styles.label}>Día de corte</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="1 - 31"
+                  placeholderTextColor={ThemeTokens.placeholder}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  value={cutDay}
+                  onChangeText={setCutDay}
+                />
+              </View>
+              <View style={[styles.fieldSection, { flex: 1 }]}>
+                <Text style={styles.label}>Día de pago</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="1 - 31"
+                  placeholderTextColor={ThemeTokens.placeholder}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  value={payDay}
+                  onChangeText={setPayDay}
+                />
+              </View>
+            </View>
+          )}
+
+          {/* Card Accent Color */}
+          <View style={styles.fieldSection}>
+            <Text style={styles.label}>Color de la tarjeta</Text>
+            <View style={styles.colorsRow}>
+              {COLOR_OPTIONS.map((c) => (
+                <Pressable
+                  key={c}
+                  style={[
+                    styles.colorCircle,
+                    { backgroundColor: c },
+                    color === c && styles.colorCircleSelected,
+                  ]}
+                  onPress={() => setColor(c)}
+                />
+              ))}
             </View>
           </View>
-          <Switch
-            value={linkedGoogle}
-            onValueChange={setLinkedGoogle}
-            trackColor={{
-              false: ThemeTokens.surfaceTrack,
-              true: ThemeTokens.brandFill,
-            }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-      </ScrollView>
 
-      {/* Save Button */}
-      <View style={styles.footer}>
-        <Pressable
-          style={[styles.saveButton, saving && { opacity: 0.7 }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.saveButtonText}>Guardar Tarjeta</Text>
-          )}
-        </Pressable>
-      </View>
+          {/* Google Pay Toggle */}
+          <View style={styles.googlePayCard}>
+            <View style={styles.googlePayInfo}>
+              <SymbolView
+                name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
+                size={20}
+                tintColor={ThemeTokens.incomeText}
+                style={{ marginRight: 10 }}
+              />
+              <View>
+                <Text style={styles.googlePayTitle}>Vincular a Google Pay</Text>
+                <Text style={styles.googlePaySubtitle}>
+                  Captura automáticamente compras hechas con esta tarjeta
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={linkedGoogle}
+              onValueChange={setLinkedGoogle}
+              trackColor={{
+                false: ThemeTokens.surfaceTrack,
+                true: ThemeTokens.brandFill,
+              }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+        </FormScrollView>
+
+        {/* Save Button */}
+        <View style={styles.footer}>
+          <Pressable
+            style={[styles.saveButton, saving && { opacity: 0.7 }]}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.saveButtonText}>Guardar Tarjeta</Text>
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
