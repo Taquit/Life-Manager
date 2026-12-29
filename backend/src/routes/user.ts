@@ -1,10 +1,9 @@
 import { Hono } from "hono";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
-import { Resource } from "sst";
 import { query, getTables, ensureUserTable } from "../db";
 import { authMiddleware } from "../middleware/auth";
+import { createSession, rotateSession, revokeSession, revokeAllSessions } from "../sessions";
 import { UserDTO, RegisterUserDTO, LoginDTO, UpdateUserDTO, AppEnv } from "../types";
 
 export const userRoutes = new Hono<AppEnv>();
@@ -33,16 +32,7 @@ userRoutes.post("/login", async (c) => {
       return c.json({ error: "Invalid password" }, 401);
     }
 
-    const secret =
-      (Resource as any).JWT_SECRET?.value ||
-      process.env.JWT_SECRET ||
-      "";
-
-    const token = jwt.sign(
-      { user_id: user.id },
-      secret,
-      { expiresIn: "7d" }
-    );
+    const { token, refreshToken } = await createSession(user.id, user.token_version);
 
     const userDto: UserDTO = {
       id: user.id,
@@ -53,11 +43,48 @@ userRoutes.post("/login", async (c) => {
     return c.json({
       message: "Login successful",
       token,
+      refreshToken,
       user: userDto,
     });
   } catch (err: any) {
     return c.json({ error: "Internal server error", details: err.message }, 500);
   }
+});
+
+// POST /user/refresh: cambia el refresh token por un par nuevo (rotacion)
+userRoutes.post("/refresh", async (c) => {
+  const body = await c.req.json().catch(() => ({} as any));
+  const refreshToken = typeof body?.refreshToken === "string" ? body.refreshToken : "";
+  if (!refreshToken) {
+    return c.json({ error: "refreshToken es obligatorio" }, 400);
+  }
+
+  try {
+    const session = await rotateSession(refreshToken);
+    if (!session) {
+      return c.json({ error: "Tu sesión ya no es válida. Inicia sesión de nuevo." }, 401);
+    }
+    return c.json(session);
+  } catch (err: any) {
+    // 503 y no 401: un fallo temporal no debe cerrar la sesion en la app
+    console.error("Error en refresh:", err?.message);
+    return c.json({ error: "No se pudo renovar la sesión. Intenta de nuevo." }, 503);
+  }
+});
+
+// POST /user/logout: revoca la sesion de este dispositivo
+userRoutes.post("/logout", async (c) => {
+  const body = await c.req.json().catch(() => ({} as any));
+  const refreshToken = typeof body?.refreshToken === "string" ? body.refreshToken : "";
+  if (refreshToken) {
+    try {
+      await revokeSession(refreshToken);
+    } catch (err: any) {
+      console.error("Error en logout:", err?.message);
+      return c.json({ error: "No se pudo cerrar la sesión en el servidor" }, 500);
+    }
+  }
+  return c.json({ message: "Sesión cerrada" });
 });
 
 // POST /user (Registro)
@@ -164,9 +191,10 @@ userRoutes.put("/", authMiddleware, async (c) => {
       SET
         name = COALESCE($1, name),
         email = COALESCE($2, email),
-        password = COALESCE($3, password)
+        password = COALESCE($3, password),
+        token_version = token_version + CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END
       WHERE id = $4
-      RETURNING id, name, email;
+      RETURNING id, name, email, token_version;
     `;
     const values = [name ?? null, email ?? null, hashedPassword, userId];
     const result = await query(updateQuery, values);
@@ -182,9 +210,17 @@ userRoutes.put("/", authMiddleware, async (c) => {
       email: row.email,
     };
 
+    // Cambiar la contrasena cierra todas las sesiones; este dispositivo recibe una nueva
+    let session = {};
+    if (hashedPassword) {
+      await revokeAllSessions(row.id);
+      session = await createSession(row.id, row.token_version);
+    }
+
     return c.json({
       message: "Usuario actualizado correctamente",
       data: userDto,
+      ...session,
     });
   } catch (err: any) {
     return c.json({ error: "Error actualizando usuario", details: err.message }, 500);

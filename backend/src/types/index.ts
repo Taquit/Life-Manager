@@ -31,6 +31,16 @@ export interface UpdateUserDTO {
   password?: string;
 }
 
+export interface ForgotPasswordDTO {
+  email: string;
+}
+
+export interface ResetPasswordDTO {
+  email: string;
+  code: string;
+  password: string;
+}
+
 // --- Category Types ---
 export interface CategoryRecord {
   id: string | number;
@@ -246,6 +256,18 @@ export interface GooglePayTransactionDTO {
   merchant?: string | null;
   note?: string | null;
   date?: string | null;
+}
+
+export interface AutoTransactionDTO {
+  amount: number;
+  type?: 'gasto' | 'ingreso';
+  cardLast4?: string | null;
+  bankName?: string | null;
+  merchant?: string | null;
+  note?: string | null;
+  date?: string | null;
+  origin?: string | null;
+  categoryName?: string | null;
 }
 
 // --- Summary Types ---

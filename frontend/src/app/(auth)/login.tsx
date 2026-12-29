@@ -36,7 +36,7 @@ export default function Login() {
 
       const token = res.data.token;
       if (token) {
-        await login(token);
+        await login(token, res.data.refreshToken);
       } else {
         Alert.alert('Error', 'No se recibió el token de autenticación.');
       }
@@ -88,6 +88,14 @@ export default function Login() {
               value={password}
               onChangeText={setPassword}
             />
+            <Link
+              href={{ pathname: '/forgot-password', params: { email: email.trim() } }}
+              asChild
+            >
+              <Pressable style={styles.forgotLink} hitSlop={8}>
+                <Text style={styles.linkHighlight}>¿Olvidaste tu contraseña?</Text>
+              </Pressable>
+            </Link>
           </View>
 
           <Pressable
@@ -180,6 +188,10 @@ const styles = StyleSheet.create({
     color: '#0D0B1A',
     fontSize: 15,
     fontWeight: '700',
+  },
+  forgotLink: {
+    alignSelf: 'flex-end',
+    marginTop: 4,
   },
   footerLinkContainer: {
     flexDirection: 'row',

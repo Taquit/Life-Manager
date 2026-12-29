@@ -18,6 +18,14 @@ declare module "sst" {
       "type": "sst.aws.ApiGatewayV2"
       "url": string
     }
+    "SMTP_PASSWORD": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "SMTP_USER": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
   }
 }
 
