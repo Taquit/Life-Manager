@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { transactionsApi, categoriesApi, cardsApi, getApiErrorMessage } from '@/services/api';
 import { Category, Card } from '@/types';
@@ -113,229 +114,231 @@ export default function NuevaTransaccionScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Informative text */}
-        <Text style={styles.infoText}>
-          Las compras con tarjetas vinculadas a Google Pay se agregan solas. Usa este formulario para registrar efectivo, transferencias u otras compras.
-        </Text>
-
-        {/* Segmented Control: Gasto / Ingreso */}
-        <View style={styles.segmentedControl}>
-          <Pressable
-            style={[
-              styles.segmentItem,
-              isGasto && { backgroundColor: ThemeTokens.expenseFill },
-            ]}
-            onPress={() => setTxType('gasto')}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                isGasto ? styles.segmentTextActive : styles.segmentTextInactive,
-              ]}
-            >
-              Gasto
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[
-              styles.segmentItem,
-              !isGasto && { backgroundColor: ThemeTokens.incomeFill },
-            ]}
-            onPress={() => setTxType('ingreso')}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                !isGasto ? styles.segmentTextActive : styles.segmentTextInactive,
-              ]}
-            >
-              Ingreso
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Amount Display */}
-        <View style={styles.amountDisplayContainer}>
-          <Text style={styles.amountEyebrow}>
-            {isGasto ? 'MONTO DEL GASTO' : 'MONTO DEL INGRESO'}
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Informative text */}
+          <Text style={styles.infoText}>
+            Las compras con tarjetas vinculadas a Google Pay se agregan solas. Usa este formulario para registrar efectivo, transferencias u otras compras.
           </Text>
-          <View style={styles.amountRow}>
-            <Text style={[styles.currencySymbol, { color: dynamicTextColor }]}>$</Text>
-            <TextInput
-              style={[styles.amountInput, { color: dynamicTextColor }]}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={ThemeTokens.placeholder}
-            />
-          </View>
-        </View>
 
-        {/* Categories */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionLabel}>Categoría</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesRow}
-          >
+          {/* Segmented Control: Gasto / Ingreso */}
+          <View style={styles.segmentedControl}>
             <Pressable
               style={[
-                styles.categoryChip,
-                selectedCategoryId === null && styles.categoryChipSelectedDefault,
+                styles.segmentItem,
+                isGasto && { backgroundColor: ThemeTokens.expenseFill },
               ]}
-              onPress={() => setSelectedCategoryId(null)}
+              onPress={() => setTxType('gasto')}
             >
               <Text
                 style={[
-                  styles.categoryChipText,
-                  selectedCategoryId === null && styles.categoryChipTextActiveDefault,
+                  styles.segmentText,
+                  isGasto ? styles.segmentTextActive : styles.segmentTextInactive,
                 ]}
               >
-                Sin categoría
+                Gasto
               </Text>
             </Pressable>
-
-            {displayedCategories.map((cat) => {
-              const isSelected = selectedCategoryId === cat.id;
-              return (
-                <Pressable
-                  key={cat.id}
-                  style={[
-                    styles.categoryChip,
-                    isSelected && {
-                      backgroundColor: cat.color || '#E75A94',
-                      borderColor: cat.color || '#E75A94',
-                    },
-                  ]}
-                  onPress={() =>
-                    setSelectedCategoryId(selectedCategoryId === cat.id ? null : cat.id)
-                  }
-                >
-                  <CategoryIcon
-                    name={cat.name}
-                    color={isSelected ? '#FFFFFF' : cat.color}
-                    size={20}
-                    iconSize={12}
-                    borderRadius={5}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text
-                    style={[
-                      styles.categoryChipText,
-                      isSelected && styles.categoryChipTextActive,
-                    ]}
-                  >
-                    {cat.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-
-            {/* Nueva Category Chip */}
             <Pressable
-              style={styles.newCategoryChip}
-              onPress={() => router.push('/(tabs)/categoria/new' as any)}
+              style={[
+                styles.segmentItem,
+                !isGasto && { backgroundColor: ThemeTokens.incomeFill },
+              ]}
+              onPress={() => setTxType('ingreso')}
             >
-              <SymbolView
-                name={{ ios: 'plus', android: 'add', web: 'add' }}
-                size={14}
-                tintColor="#999999"
-                style={{ marginRight: 4 }}
-              />
-              <Text style={styles.newCategoryChipText}>Nueva</Text>
+              <Text
+                style={[
+                  styles.segmentText,
+                  !isGasto ? styles.segmentTextActive : styles.segmentTextInactive,
+                ]}
+              >
+                Ingreso
+              </Text>
             </Pressable>
-          </ScrollView>
-        </View>
+          </View>
 
-        {/* Tarjeta */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionLabel}>Tarjeta (opcional)</Text>
-          <Pressable
-            style={styles.dropdownSelector}
-            onPress={() => {
-              if (cards.length > 0) {
-                const nextIdx = (cards.findIndex((c) => c.id === selectedCardId) + 1) % (cards.length + 1);
-                if (nextIdx === cards.length) {
-                  setSelectedCardId(null);
-                } else {
-                  setSelectedCardId(cards[nextIdx].id);
-                }
-              }
-            }}
-          >
-            <View style={styles.dropdownLeft}>
-              {selectedCard ? (
-                <>
-                  <View
-                    style={[
-                      styles.cardSquircleSmall,
-                      { backgroundColor: selectedCard.color || ThemeTokens.brandFill },
-                    ]}
-                  />
-                  <Text style={styles.dropdownText}>
-                    {selectedCard.banco} • • • • {selectedCard.last4}
-                  </Text>
-                </>
-              ) : (
-                <Text style={[styles.dropdownText, { color: ThemeTokens.placeholder }]}>
-                  {cards.length === 0 ? 'Sin tarjetas disponibles (Efectivo/Otro)' : 'Efectivo / Ninguna tarjeta seleccionada'}
-                </Text>
-              )}
-            </View>
-            <SymbolView
-              name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
-              size={18}
-              tintColor={ThemeTokens.textSecondary}
-            />
-          </Pressable>
-        </View>
-
-        {/* Fecha */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionLabel}>Fecha</Text>
-          <View style={styles.dropdownSelector}>
-            <View style={styles.dropdownLeft}>
-              <SymbolView
-                name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
-                size={18}
-                tintColor={ThemeTokens.textSecondary}
-                style={{ marginRight: 10 }}
+          {/* Amount Display */}
+          <View style={styles.amountDisplayContainer}>
+            <Text style={styles.amountEyebrow}>
+              {isGasto ? 'MONTO DEL GASTO' : 'MONTO DEL INGRESO'}
+            </Text>
+            <View style={styles.amountRow}>
+              <Text style={[styles.currencySymbol, { color: dynamicTextColor }]}>$</Text>
+              <TextInput
+                style={[styles.amountInput, { color: dynamicTextColor }]}
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                placeholderTextColor={ThemeTokens.placeholder}
               />
-              <Text style={styles.dropdownText}>{dynamicDateText}</Text>
             </View>
           </View>
-        </View>
 
-        {/* Nota */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionLabel}>Nota</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Agregar nota (opcional)"
-            placeholderTextColor={ThemeTokens.placeholder}
-            value={note}
-            onChangeText={setNote}
-          />
-        </View>
+          {/* Categories */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionLabel}>Categoría</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoriesRow}
+            >
+              <Pressable
+                style={[
+                  styles.categoryChip,
+                  selectedCategoryId === null && styles.categoryChipSelectedDefault,
+                ]}
+                onPress={() => setSelectedCategoryId(null)}
+              >
+                <Text
+                  style={[
+                    styles.categoryChipText,
+                    selectedCategoryId === null && styles.categoryChipTextActiveDefault,
+                  ]}
+                >
+                  Sin categoría
+                </Text>
+              </Pressable>
 
-        {/* Bottom Save Button */}
-        <Pressable
-          style={[styles.saveButton, { backgroundColor: dynamicColor }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.saveButtonText}>
-              {isGasto ? 'Guardar gasto' : 'Guardar ingreso'}
-            </Text>
-          )}
-        </Pressable>
-      </ScrollView>
+              {displayedCategories.map((cat) => {
+                const isSelected = selectedCategoryId === cat.id;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    style={[
+                      styles.categoryChip,
+                      isSelected && {
+                        backgroundColor: cat.color || '#E75A94',
+                        borderColor: cat.color || '#E75A94',
+                      },
+                    ]}
+                    onPress={() =>
+                      setSelectedCategoryId(selectedCategoryId === cat.id ? null : cat.id)
+                    }
+                  >
+                    <CategoryIcon
+                      name={cat.name}
+                      color={isSelected ? '#FFFFFF' : cat.color}
+                      size={20}
+                      iconSize={12}
+                      borderRadius={5}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text
+                      style={[
+                        styles.categoryChipText,
+                        isSelected && styles.categoryChipTextActive,
+                      ]}
+                    >
+                      {cat.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+              {/* Nueva Category Chip */}
+              <Pressable
+                style={styles.newCategoryChip}
+                onPress={() => router.push('/(tabs)/categoria/new' as any)}
+              >
+                <SymbolView
+                  name={{ ios: 'plus', android: 'add', web: 'add' }}
+                  size={14}
+                  tintColor="#999999"
+                  style={{ marginRight: 4 }}
+                />
+                <Text style={styles.newCategoryChipText}>Nueva</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+
+          {/* Tarjeta */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionLabel}>Tarjeta (opcional)</Text>
+            <Pressable
+              style={styles.dropdownSelector}
+              onPress={() => {
+                if (cards.length > 0) {
+                  const nextIdx = (cards.findIndex((c) => c.id === selectedCardId) + 1) % (cards.length + 1);
+                  if (nextIdx === cards.length) {
+                    setSelectedCardId(null);
+                  } else {
+                    setSelectedCardId(cards[nextIdx].id);
+                  }
+                }
+              }}
+            >
+              <View style={styles.dropdownLeft}>
+                {selectedCard ? (
+                  <>
+                    <View
+                      style={[
+                        styles.cardSquircleSmall,
+                        { backgroundColor: selectedCard.color || ThemeTokens.brandFill },
+                      ]}
+                    />
+                    <Text style={styles.dropdownText}>
+                      {selectedCard.banco} • • • • {selectedCard.last4}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={[styles.dropdownText, { color: ThemeTokens.placeholder }]}>
+                    {cards.length === 0 ? 'Sin tarjetas disponibles (Efectivo/Otro)' : 'Efectivo / Ninguna tarjeta seleccionada'}
+                  </Text>
+                )}
+              </View>
+              <SymbolView
+                name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
+                size={18}
+                tintColor={ThemeTokens.textSecondary}
+              />
+            </Pressable>
+          </View>
+
+          {/* Fecha */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionLabel}>Fecha</Text>
+            <View style={styles.dropdownSelector}>
+              <View style={styles.dropdownLeft}>
+                <SymbolView
+                  name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
+                  size={18}
+                  tintColor={ThemeTokens.textSecondary}
+                  style={{ marginRight: 10 }}
+                />
+                <Text style={styles.dropdownText}>{dynamicDateText}</Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Nota */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionLabel}>Nota</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Agregar nota (opcional)"
+              placeholderTextColor={ThemeTokens.placeholder}
+              value={note}
+              onChangeText={setNote}
+            />
+          </View>
+
+          {/* Bottom Save Button */}
+          <Pressable
+            style={[styles.saveButton, { backgroundColor: dynamicColor }]}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.saveButtonText}>
+                {isGasto ? 'Guardar gasto' : 'Guardar ingreso'}
+              </Text>
+            )}
+          </Pressable>
+        </FormScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

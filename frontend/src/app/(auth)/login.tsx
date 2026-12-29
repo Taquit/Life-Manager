@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { BrandMark } from '@/components/BrandMark';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { CharacterImages } from '@/constants/images';
 import { useAuth } from '@/context/AuthContext';
@@ -58,77 +59,79 @@ export default function Login() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        {/* Brand */}
-        <View style={styles.brandContainer}>
-          <Image
-            source={CharacterImages.melody}
-            style={styles.brandImage}
-            resizeMode="contain"
-          />
-          <BrandMark />
-          <Text style={styles.title}>Bienvenido de nuevo</Text>
-          <Text style={styles.subtitle}>Inicia sesión para gestionar tus finanzas</Text>
-        </View>
-
-        {/* Form */}
-        <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Correo electrónico</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="tu_correo@ejemplo.com"
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.container}>
+          {/* Brand */}
+          <View style={styles.brandContainer}>
+            <Image
+              source={CharacterImages.melody}
+              style={styles.brandImage}
+              resizeMode="contain"
             />
+            <BrandMark />
+            <Text style={styles.title}>Bienvenido de nuevo</Text>
+            <Text style={styles.subtitle}>Inicia sesión para gestionar tus finanzas</Text>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Contraseña</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="••••••••"
-              placeholderTextColor={ThemeTokens.placeholder}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-            <Link
-              href={{ pathname: '/forgot-password', params: { email: email.trim() } }}
-              asChild
+          {/* Form */}
+          <View style={styles.form}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Correo electrónico</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="tu_correo@ejemplo.com"
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Contraseña</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="••••••••"
+                placeholderTextColor={ThemeTokens.placeholder}
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+              <Link
+                href={{ pathname: '/forgot-password', params: { email: email.trim() } }}
+                asChild
+              >
+                <Pressable style={styles.forgotLink} hitSlop={8}>
+                  <Text style={styles.linkHighlight}>¿Olvidaste tu contraseña?</Text>
+                </Pressable>
+              </Link>
+            </View>
+
+            <Pressable
+              style={[styles.primaryButton, loading && { opacity: 0.7 }]}
+              onPress={handleLogin}
+              disabled={loading}
             >
-              <Pressable style={styles.forgotLink} hitSlop={8}>
-                <Text style={styles.linkHighlight}>¿Olvidaste tu contraseña?</Text>
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryButtonText}>Iniciar sesión</Text>
+              )}
+            </Pressable>
+          </View>
+
+          {/* Footer Link */}
+          <View style={styles.footerLinkContainer}>
+            <Text style={styles.footerText}>¿No tienes una cuenta? </Text>
+            <Link href="/register" asChild>
+              <Pressable>
+                <Text style={styles.linkHighlight}>Regístrate aquí</Text>
               </Pressable>
             </Link>
           </View>
-
-          <Pressable
-            style={[styles.primaryButton, loading && { opacity: 0.7 }]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryButtonText}>Iniciar sesión</Text>
-            )}
-          </Pressable>
-        </View>
-
-        {/* Footer Link */}
-        <View style={styles.footerLinkContainer}>
-          <Text style={styles.footerText}>¿No tienes una cuenta? </Text>
-          <Link href="/register" asChild>
-            <Pressable>
-              <Text style={styles.linkHighlight}>Regístrate aquí</Text>
-            </Pressable>
-          </Link>
-        </View>
-      </View>
+        </FormScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
@@ -139,9 +142,10 @@ const styles = StyleSheet.create({
     backgroundColor: ThemeTokens.background,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   brandContainer: {
     marginBottom: 32,

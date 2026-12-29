@@ -11,13 +11,12 @@ import {
   Alert,
   Modal,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens } from '@/constants/theme';
 import { CharacterImages } from '@/constants/images';
 import { servicesApi, categoriesApi, getApiErrorMessage } from '@/services/api';
@@ -352,10 +351,7 @@ export default function ServiciosScreen() {
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <KeyboardAvoider style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -370,7 +366,7 @@ export default function ServiciosScreen() {
               </Pressable>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
+            <FormScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
               {/* Nombre */}
               <Text style={styles.inputLabel}>Nombre del servicio</Text>
               <TextInput
@@ -500,9 +496,9 @@ export default function ServiciosScreen() {
                   <Text style={styles.deleteModalButtonText}>Eliminar servicio</Text>
                 </Pressable>
               )}
-            </ScrollView>
+            </FormScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
     </SafeAreaView>
   );
