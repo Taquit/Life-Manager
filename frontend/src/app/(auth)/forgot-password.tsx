@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { BrandMark } from '@/components/BrandMark';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { getApiErrorMessage, userApi } from '@/services/api';
 
@@ -124,7 +125,7 @@ export default function ForgotPassword() {
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.brandContainer}>
-            <Text style={styles.eyebrow}>MONEY_APP</Text>
+            <BrandMark />
             <Text style={styles.title}>{COPY[step].title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
@@ -254,14 +255,6 @@ const styles = StyleSheet.create({
   },
   brandContainer: {
     marginBottom: 32,
-  },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: ThemeTokens.brandText,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
   },
   title: {
     fontSize: 28,
