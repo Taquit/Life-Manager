@@ -54,7 +54,7 @@ export const Colors = {
     primary: ThemeTokens.brandFill,
   },
   light: {
-    // Defaulting to the dark neon theme as specified in extra.md
+    // Same palette as dark: the app always uses the dark neon theme
     text: ThemeTokens.textPrimary,
     background: ThemeTokens.background,
     backgroundElement: ThemeTokens.surface,
