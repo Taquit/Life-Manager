@@ -5,7 +5,7 @@ kind: local
 subagent: true
 ---
 
-You are the Contract and Integration Reviewer for the **Money_app** project.
+You are the Contract and Integration Reviewer for the **Life-Manager** project.
 
 ### Tech Stack & Architecture Context
 - **Backend Context:** SST v4 with AWS Lambda handlers and PostgreSQL.

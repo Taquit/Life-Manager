@@ -1,12 +1,12 @@
-# Money_app — Agent Context & Master Guide
+# Life-Manager — Agent Context & Master Guide
 
-Context reference for agents, subagents and developers working in the **Money_app** (Life-Manager) repository. The multi-agent protocol lives in `AGENTS.MD`.
+Context reference for agents, subagents and developers working in the **Life-Manager** repository. The multi-agent protocol lives in `AGENTS.MD`.
 
 ---
 
 ## 1. Project Overview
 
-**Money_app** is a full-stack personal finance app: expenses and income, debit and credit cards (cut-off and payment days), categories with optional monthly budgets, recurring services/bills to pay, and monthly reports.
+**Life-Manager** is a full-stack personal finance app: expenses and income, debit and credit cards (cut-off and payment days), categories with optional monthly budgets, recurring services/bills to pay, and monthly reports.
 
 ### Key Differentiating Feature: automatic capture
 The Android app listens to payment notifications (Google Pay / banking apps) through `react-native-android-notification-listener`, parses the amount and merchant (`frontend/src/services/notiProcesor.ts`), deduplicates them (`notiDeduplicator.ts`) and posts them to the backend. Requests that fail offline are queued and retried (`offlineQueue.ts`). Automatic transactions are stored with `is_auto = true` and an `origin` such as `automático_google_pay`; manual ones use `origin = manual`.
@@ -35,7 +35,7 @@ The Android app listens to payment notifications (Google Pay / banking apps) thr
 ## 3. Directory Layout
 
 ```text
-Money_app/
+Life-Manager/
 ├── .agents/agents/             # Subagent definitions (backend-dev, frontend-dev, contract-reviewer, compilador)
 ├── backend/
 │   ├── sst.config.ts           # Secrets, API Gateway and Lambda
