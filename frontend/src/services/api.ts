@@ -12,6 +12,7 @@ import {
   Transaction,
   MonthlySummary,
   GooglePayTransactionDTO,
+  AutoTransactionDTO,
 } from '../types';
 
 export const api = axios.create({
@@ -28,17 +29,67 @@ export const getApiErrorMessage = (error: any): string => {
   );
 };
 
+let onSessionExpired: (() => void) | null = null;
+
+// AuthContext se registra aqui para volver al login cuando el servidor rechaza la sesion
+export const setSessionExpiredHandler = (handler: (() => void) | null) => {
+  onSessionExpired = handler;
+};
+
+export const TOKEN_KEY = 'userToken';
+export const REFRESH_TOKEN_KEY = 'userRefreshToken';
+
+export const saveSession = async (token: string, refreshToken?: string) => {
+  await storage.setItem(TOKEN_KEY, token);
+  if (refreshToken) await storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+};
+
+export const clearSession = async () => {
+  await storage.deleteItem(TOKEN_KEY);
+  await storage.deleteItem(REFRESH_TOKEN_KEY);
+};
+
+// Instancia sin interceptores: el refresh no debe dispararse a si mismo
+const authClient = axios.create({ baseURL: api.defaults.baseURL, timeout: 25000 });
+
+// Un solo refresh a la vez: si varias peticiones reciben 401 juntas, todas esperan el mismo.
+// Dos refresh con el mismo token harian que el servidor lo tome como robado.
+let refreshInFlight: Promise<string | null> | null = null;
+
+// Devuelve el access token nuevo, null si la sesion murio; lanza si fue un fallo de red/servidor
+const refreshSession = (): Promise<string | null> => {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const refreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
+      if (!refreshToken) return null;
+      try {
+        const res = await authClient.post('/user/refresh', { refreshToken });
+        await saveSession(res.data.token, res.data.refreshToken);
+        return res.data.token as string;
+      } catch (error: any) {
+        if (error?.response?.status === 401) return null;
+        throw error;
+      }
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+};
+
+const bearer = (token: string) => `Bearer ${token}`;
+
 api.interceptors.request.use(
   async (config) => {
     let token = null;
     try {
-      token = await storage.getItem('userToken');
+      token = await storage.getItem(TOKEN_KEY);
     } catch (error) {
       // Storage access error
     }
 
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = bearer(token);
     }
 
     return config;
@@ -49,10 +100,38 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response && error.response.status === 401) {
-      try {
-        await storage.deleteItem('userToken');
-      } catch (_) {}
+    const config = error.config;
+    const sentAuth = config?.headers?.Authorization;
+    // Sin token (login, registro) un 401 es un error normal, no una sesion vencida
+    if (error.response?.status !== 401 || !sentAuth || config._retried) {
+      return Promise.reject(error);
+    }
+    config._retried = true;
+
+    try {
+      const current = await storage.getItem(TOKEN_KEY);
+      // Una respuesta tardia de una sesion anterior (o ya cerrada) no debe tocar la actual
+      if (!current) return Promise.reject(error);
+
+      // Otra peticion ya renovo el token mientras esta iba en camino: solo reintentar
+      if (bearer(current) !== sentAuth) {
+        config.headers.Authorization = bearer(current);
+        return api(config);
+      }
+
+      const newToken = await refreshSession();
+      if (newToken) {
+        config.headers.Authorization = bearer(newToken);
+        return api(config);
+      }
+
+      // Solo se cierra la sesion si sigue siendo la misma que fallo (no un login nuevo)
+      if ((await storage.getItem(TOKEN_KEY)) === current) {
+        await clearSession();
+        onSessionExpired?.();
+      }
+    } catch (_) {
+      // Fallo de red o del servidor al renovar: la sesion sigue, se devuelve el error original
     }
     return Promise.reject(error);
   }
@@ -71,7 +150,20 @@ export const userApi = {
     password?: string;
   }): Promise<User> => {
     const res = await api.put('/user', data);
+    if (res.data.token) await saveSession(res.data.token, res.data.refreshToken);
     return res.data.data;
+  },
+
+  forgotPassword: async (email: string): Promise<void> => {
+    await api.post('/user/forgot-password', { email });
+  },
+
+  resetPassword: async (data: {
+    email: string;
+    code: string;
+    password: string;
+  }): Promise<void> => {
+    await api.post('/user/reset-password', data);
   },
 
   deleteAccount: async (): Promise<void> => {
@@ -114,6 +206,11 @@ export const transactionsApi = {
     date?: string;
   }): Promise<Transaction> => {
     const res = await api.post('/transactions', data);
+    return res.data.data;
+  },
+
+  createAuto: async (data: AutoTransactionDTO): Promise<Transaction> => {
+    const res = await api.post('/transactions/auto', data);
     return res.data.data;
   },
 

@@ -4,6 +4,7 @@ import type { Context as LambdaContext } from "aws-lambda";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { userRoutes } from "./routes/user";
+import { passwordResetRoutes } from "./routes/passwordReset";
 import { transactionRoutes } from "./routes/transactions";
 import { cardRoutes } from "./routes/cards";
 import { categoryRoutes } from "./routes/categories";
@@ -27,6 +28,7 @@ app.get("/health", (c) => {
 
 // Modular routing with singular and plural support
 app.route("/user", userRoutes);
+app.route("/user", passwordResetRoutes);
 app.route("/transactions", transactionRoutes);
 app.route("/transaction", transactionRoutes);
 app.route("/card", cardRoutes);

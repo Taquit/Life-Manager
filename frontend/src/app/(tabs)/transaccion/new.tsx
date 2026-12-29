@@ -181,42 +181,71 @@ export default function NuevaTransaccionScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoriesRow}
           >
+            <Pressable
+              style={[
+                styles.categoryChip,
+                selectedCategoryId === null && styles.categoryChipSelectedDefault,
+              ]}
+              onPress={() => setSelectedCategoryId(null)}
+            >
+              <Text
+                style={[
+                  styles.categoryChipText,
+                  selectedCategoryId === null && styles.categoryChipTextActiveDefault,
+                ]}
+              >
+                Sin categoría
+              </Text>
+            </Pressable>
+
             {displayedCategories.map((cat) => {
               const isSelected = selectedCategoryId === cat.id;
               return (
                 <Pressable
                   key={cat.id}
-                  style={styles.categoryItem}
-                  onPress={() => setSelectedCategoryId(cat.id)}
+                  style={[
+                    styles.categoryChip,
+                    isSelected && {
+                      backgroundColor: cat.color || '#E75A94',
+                      borderColor: cat.color || '#E75A94',
+                    },
+                  ]}
+                  onPress={() =>
+                    setSelectedCategoryId(selectedCategoryId === cat.id ? null : cat.id)
+                  }
                 >
                   <CategoryIcon
                     name={cat.name}
-                    color={cat.color}
-                    size={50}
-                    iconSize={24}
-                    borderRadius={14}
-                    style={isSelected && styles.categorySquircleSelected}
+                    color={isSelected ? '#FFFFFF' : cat.color}
+                    size={20}
+                    iconSize={12}
+                    borderRadius={5}
+                    style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.categoryLabel} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.categoryChipText,
+                      isSelected && styles.categoryChipTextActive,
+                    ]}
+                  >
                     {cat.name}
                   </Text>
                 </Pressable>
               );
             })}
 
-            {/* Nueva Category Squircle */}
+            {/* Nueva Category Chip */}
             <Pressable
-              style={styles.categoryItem}
+              style={styles.newCategoryChip}
               onPress={() => router.push('/(tabs)/categoria/new' as any)}
             >
-              <View style={styles.newCategorySquircle}>
-                <SymbolView
-                  name={{ ios: 'plus', android: 'add', web: 'add' }}
-                  size={20}
-                  tintColor={ThemeTokens.brandText}
-                />
-              </View>
-              <Text style={styles.categoryLabel}>Nueva</Text>
+              <SymbolView
+                name={{ ios: 'plus', android: 'add', web: 'add' }}
+                size={14}
+                tintColor="#999999"
+                style={{ marginRight: 4 }}
+              />
+              <Text style={styles.newCategoryChipText}>Nueva</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -420,33 +449,53 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   categoriesRow: {
-    gap: 16,
-    paddingBottom: 4,
-  },
-  categoryItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    width: 64,
+    gap: 8,
+    paddingVertical: 2,
   },
-  categorySquircleSelected: {
-    borderWidth: 2.5,
-    borderColor: ThemeTokens.brandFill,
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
   },
-  newCategorySquircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: ThemeTokens.borderDashed,
-    borderStyle: 'dashed',
+  categoryChipSelectedDefault: {
+    backgroundColor: '#E75A94',
+    borderColor: '#E75A94',
+  },
+  categoryChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#999999',
+  },
+  categoryChipTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  categoryChipTextActiveDefault: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  newCategoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#FFB6D9',
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
   },
-  categoryLabel: {
-    fontSize: 12,
-    color: ThemeTokens.textPrimary,
-    textAlign: 'center',
-    marginTop: 6,
+  newCategoryChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#999999',
   },
   dropdownSelector: {
     flexDirection: 'row',

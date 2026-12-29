@@ -135,7 +135,7 @@ export default function EditCategoriaPage() {
           />
         </Pressable>
         <Text style={styles.headerTitle}>Editar Categoría</Text>
-        <Pressable onPress={handleDelete} style={styles.deleteIconButton}>
+        <Pressable onPress={handleDelete} style={styles.deleteIconButton} disabled={isDeleting}>
           <SymbolView
             name={{ ios: 'trash', android: 'delete', web: 'delete' }}
             size={20}

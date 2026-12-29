@@ -148,7 +148,7 @@ export default function EditTransaccionPage() {
           />
         </Pressable>
         <Text style={styles.headerTitle}>Editar Movimiento</Text>
-        <Pressable onPress={handleDelete} style={styles.deleteIconButton}>
+        <Pressable onPress={handleDelete} style={styles.deleteIconButton} disabled={isDeleting}>
           <SymbolView
             name={{ ios: 'trash', android: 'delete', web: 'delete' }}
             size={20}
@@ -212,6 +212,14 @@ export default function EditTransaccionPage() {
                     ]}
                     onPress={() => setItemData({ ...itemData, categoryId: cat.id })}
                   >
+                    <CategoryIcon
+                      name={cat.name}
+                      color={isSelected ? '#FFFFFF' : cat.color}
+                      size={20}
+                      iconSize={12}
+                      borderRadius={5}
+                      style={{ marginRight: 6 }}
+                    />
                     <Text style={[styles.chipText, isSelected && { color: '#FFFFFF', fontWeight: '700' }]}>
                       {cat.name}
                     </Text>
@@ -388,15 +396,18 @@ const styles = StyleSheet.create({
   },
   horizontalChips: {
     flexDirection: 'row',
+    paddingVertical: 2,
   },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: Radii.full,
     backgroundColor: ThemeTokens.surface,
     borderWidth: 1,
     borderColor: ThemeTokens.borderSubtle,
-    marginRight: 10,
+    marginRight: 8,
   },
   chipActive: {
     backgroundColor: ThemeTokens.brandFill,

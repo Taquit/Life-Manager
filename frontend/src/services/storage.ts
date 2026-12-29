@@ -35,8 +35,11 @@ export const storage = {
     }
     try {
       await SecureStore.setItemAsync(key, value);
+      // Los tokens no deben quedar en texto plano: se borra la copia que guardaban versiones anteriores
+      await AsyncStorage.removeItem(key).catch(() => {});
+      return;
     } catch {
-      // Fallback to AsyncStorage if SecureStore fails
+      // Solo si SecureStore falla se usa AsyncStorage
     }
     try {
       await AsyncStorage.setItem(key, value);
