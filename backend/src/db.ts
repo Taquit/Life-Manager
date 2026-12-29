@@ -118,6 +118,34 @@ export async function ensurePasswordResetTable(): Promise<void> {
   passwordResetTableEnsured = true;
 }
 
+let refreshTokenTableEnsured = false;
+
+export async function ensureRefreshTokenTable(): Promise<void> {
+  if (refreshTokenTableEnsured) return;
+  await ensureUserTable();
+  await query(`
+    CREATE TABLE IF NOT EXISTS public.refresh_tokens (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+      family_id uuid NOT NULL,
+      token_hash text NOT NULL UNIQUE,
+      expires_at timestamptz NOT NULL,
+      revoked_at timestamptz,
+      replaced_by uuid,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+  await query(
+    `CREATE INDEX IF NOT EXISTS refresh_tokens_user_idx ON public.refresh_tokens(user_id);`
+  );
+  await query(
+    `CREATE INDEX IF NOT EXISTS refresh_tokens_family_idx ON public.refresh_tokens(family_id);`
+  );
+  // Guarda credenciales: cerrada en la API REST de Supabase, la Lambda entra como postgres
+  await query(`ALTER TABLE public.refresh_tokens ENABLE ROW LEVEL SECURITY;`);
+  refreshTokenTableEnsured = true;
+}
+
 export async function ensureSchemaConstraints(tables: Record<string, string>): Promise<void> {
   if (schemaConstraintsEnsured) return;
   if (!schemaConstraintsPromise) {

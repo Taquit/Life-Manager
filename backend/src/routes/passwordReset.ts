@@ -4,6 +4,7 @@ import { createHmac, randomInt, timingSafeEqual } from "crypto";
 import { Resource } from "sst";
 import { query, ensurePasswordResetTable } from "../db";
 import { isMailerConfigured, sendPasswordResetEmail } from "../mailer";
+import { revokeAllSessions } from "../sessions";
 import { AppEnv, ForgotPasswordDTO, ResetPasswordDTO } from "../types";
 
 const CODE_TTL_MINUTES = 15;
@@ -142,6 +143,7 @@ passwordResetRoutes.post("/reset-password", async (c) => {
       [row.user_id, row.code_hash, hashedPassword]
     );
     if (updated.rows.length === 0) return c.json(invalid, 400);
+    await revokeAllSessions(row.user_id);
 
     return c.json({ message: "Contraseña actualizada correctamente" });
   } catch (err: any) {

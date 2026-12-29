@@ -36,7 +36,7 @@ export default function Login() {
 
       const token = res.data.token;
       if (token) {
-        await login(token);
+        await login(token, res.data.refreshToken);
       } else {
         Alert.alert('Error', 'No se recibió el token de autenticación.');
       }

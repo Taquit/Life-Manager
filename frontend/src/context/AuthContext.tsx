@@ -1,12 +1,18 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storage } from '@/services/storage';
-import { setSessionExpiredHandler } from '@/services/api';
+import api, {
+  setSessionExpiredHandler,
+  saveSession,
+  clearSession,
+  TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+} from '@/services/api';
 
 // 1. Definimos que informacion va a tener nuestro contexto de autenticacion
 type AuthContextType = {
   token: string | null;
   isLoading: boolean;
-  login: (newToken: string) => Promise<void>;
+  login: (newToken: string, refreshToken?: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -21,7 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const loadToken = async () => {
       try {
-        const storedToken = await storage.getItem('userToken');
+        const storedToken = await storage.getItem(TOKEN_KEY);
         if (storedToken) {
           setToken(storedToken);
         }
@@ -40,9 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => setSessionExpiredHandler(null);
   }, []);
 
-  const login = async (newToken: string) => {
+  const login = async (newToken: string, refreshToken?: string) => {
     try {
-      await storage.setItem('userToken', newToken);
+      await saveSession(newToken, refreshToken);
       setToken(newToken);
     } catch (error) {
       console.error('Error al guardar el token:', error);
@@ -51,7 +57,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await storage.deleteItem('userToken');
+      // Revocar en el servidor es lo ideal, pero sin red igual se cierra la sesion local
+      const refreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
+      if (refreshToken) {
+        api.post('/user/logout', { refreshToken }).catch(() => {});
+      }
+      await clearSession();
       setToken(null);
     } catch (error) {
       console.error('Error al borrar el token:', error);

@@ -10,7 +10,8 @@ function getJwtSecret(): string {
 
 export function signSessionToken(userId: string, tokenVersion: number): string {
   return jwt.sign({ user_id: userId, token_version: tokenVersion }, getJwtSecret(), {
-    expiresIn: "7d",
+    // Corto a proposito: la sesion larga la mantiene el refresh token (ver sessions.ts)
+    expiresIn: "15m",
   });
 }
 
