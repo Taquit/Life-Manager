@@ -31,7 +31,7 @@ export function FormScrollView({ onLayout, onScroll, onFocus, ...props }: Scroll
   const scrollY = useRef(0);
 
   const revealFocusedField = () => {
-    const field = TextInput.State.currentlyFocusedInput();
+    const field = TextInput.State.currentlyFocusedInput?.(); // no existe en web
     if (!field || !contentRef.current || !Keyboard.isVisible()) return;
 
     field.measureLayout(contentRef.current, (_x, y, _width, height) => {

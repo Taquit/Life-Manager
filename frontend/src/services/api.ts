@@ -2,17 +2,22 @@
 import axios from 'axios';
 import { storage } from './storage';
 import {
-  User,
-  Category,
-  Card,
-  CardDTO,
-  CreateCardDTO,
-  UpdateCardDTO,
-  Service,
-  Transaction,
-  MonthlySummary,
-  GooglePayTransactionDTO,
   AutoTransactionDTO,
+  BudgetAlert,
+  Card,
+  Category,
+  CreateCardDTO,
+  MonthComparison,
+  MonthlySummary,
+  Service,
+  ServiceInput,
+  ServiceMatch,
+  Transaction,
+  TransactionFilters,
+  TransactionInput,
+  TransactionPage,
+  UpdateCardDTO,
+  User,
 } from '../types';
 
 export const api = axios.create({
@@ -35,6 +40,10 @@ let onSessionExpired: (() => void) | null = null;
 export const setSessionExpiredHandler = (handler: (() => void) | null) => {
   onSessionExpired = handler;
 };
+
+// Con la zona del telefono el servidor sabe a que dia y mes pertenece cada movimiento
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+if (timeZone) api.defaults.headers.common['X-Timezone'] = timeZone;
 
 export const TOKEN_KEY = 'userToken';
 export const REFRESH_TOKEN_KEY = 'userRefreshToken';
@@ -146,8 +155,8 @@ export const userApi = {
 
   updateProfile: async (data: {
     name?: string;
-    email?: string;
     password?: string;
+    currentPassword?: string;
   }): Promise<User> => {
     const res = await api.put('/user', data);
     if (res.data.token) await saveSession(res.data.token, res.data.refreshToken);
@@ -166,24 +175,42 @@ export const userApi = {
     await api.post('/user/reset-password', data);
   },
 
-  deleteAccount: async (): Promise<void> => {
-    await api.delete('/user');
+  deleteAccount: async (password: string): Promise<void> => {
+    await api.delete('/user', { data: { password, confirm: 'ELIMINAR' } });
   },
 };
 
 // --- Transactions API ---
+export interface AutoResult {
+  data: Transaction;
+  budgetAlert: BudgetAlert | null;
+}
+
 export const transactionsApi = {
-  getAll: async (params?: {
-    type?: string;
-    categoryId?: string;
-    cardId?: string;
-    startDate?: string;
-    endDate?: string;
-    limit?: number;
-    offset?: number;
-  }): Promise<Transaction[]> => {
+  getPage: async (params?: TransactionFilters): Promise<TransactionPage> => {
     const res = await api.get('/transactions', { params });
-    return res.data.data || [];
+    return {
+      data: res.data.data ?? [],
+      nextCursor: res.data.nextCursor ?? null,
+      totals: res.data.totals ?? null,
+    };
+  },
+
+  // Todas las paginas. Falla si no llega lo que el servidor dijo que habia.
+  getEverything: async (params: TransactionFilters): Promise<Transaction[]> => {
+    const items: Transaction[] = [];
+    let cursor: string | undefined;
+    let expected = 0;
+    do {
+      const page = await transactionsApi.getPage({ ...params, limit: 200, cursor });
+      if (page.totals) expected = page.totals.count;
+      items.push(...page.data);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    if (items.length < expected) {
+      throw new Error('No se pudieron descargar todos los movimientos. Intenta de nuevo.');
+    }
+    return items;
   },
 
   getById: async (id: string): Promise<Transaction> => {
@@ -196,43 +223,50 @@ export const transactionsApi = {
     return res.data.data;
   },
 
-  create: async (data: {
-    amount: number;
-    type?: string;
-    categoryId?: string | null;
-    cardId?: string | null;
-    note?: string | null;
-    origin?: string;
-    date?: string;
-  }): Promise<Transaction> => {
+  compare: async (month: string, other: string): Promise<MonthComparison> => {
+    const res = await api.get('/transactions/compare', { params: { month, with: other } });
+    return res.data.data;
+  },
+
+  create: async (data: TransactionInput): Promise<AutoResult> => {
     const res = await api.post('/transactions', data);
-    return res.data.data;
+    return { data: res.data.data, budgetAlert: res.data.budgetAlert ?? null };
   },
 
-  createAuto: async (data: AutoTransactionDTO): Promise<Transaction> => {
+  createAuto: async (data: AutoTransactionDTO): Promise<AutoResult> => {
     const res = await api.post('/transactions/auto', data);
-    return res.data.data;
+    return { data: res.data.data, budgetAlert: res.data.budgetAlert ?? null };
   },
 
-  createGooglePay: async (data: GooglePayTransactionDTO): Promise<Transaction> => {
-    const res = await api.post('/transactions/google-pay', data);
-    return res.data.data;
-  },
-
+  // similarCount: otros movimientos del mismo comercio con otra categoria
   update: async (
     id: string,
-    data: {
-      amount?: number;
-      type?: string;
-      categoryId?: string | null;
-      cardId?: string | null;
-      note?: string | null;
-      origin?: string;
-      date?: string;
-    }
-  ): Promise<Transaction> => {
+    data: TransactionInput
+  ): Promise<AutoResult & { similarCount: number }> => {
     const res = await api.put(`/transactions/${id}`, data);
-    return res.data.data;
+    return {
+      data: res.data.data,
+      budgetAlert: res.data.budgetAlert ?? null,
+      similarCount: res.data.similarCount ?? 0,
+    };
+  },
+
+  applyCategory: async (id: string): Promise<number> => {
+    const res = await api.post(`/transactions/${id}/apply-category`);
+    return res.data.updated;
+  },
+
+  // Devuelve el id del movimiento que se conserva
+  resolveDuplicate: async (id: string, same: boolean): Promise<string> => {
+    const res = await api.post(`/transactions/${id}/duplicate`, { same });
+    return res.data.id;
+  },
+
+  cleanup: async (
+    items: { id: string; note: string; merchant: string | null; type?: 'pago_tarjeta' }[]
+  ): Promise<number> => {
+    const res = await api.post('/transactions/cleanup', { items });
+    return res.data.updated;
   },
 
   delete: async (id: string): Promise<void> => {
@@ -267,6 +301,12 @@ export const cardsApi = {
     data: UpdateCardDTO
   ): Promise<Card> => {
     const res = await api.put(`/card/${id}`, data);
+    return res.data.data;
+  },
+
+  // Corrige el ultimo corte con la cifra del estado de cuenta
+  correctStatement: async (id: string, amount: number): Promise<Card> => {
+    const res = await api.put(`/card/${id}/statement`, { amount });
     return res.data.data;
   },
 
@@ -324,34 +364,36 @@ export const servicesApi = {
     return res.data.data;
   },
 
-  create: async (data: {
-    name: string;
-    amount: number;
-    categoryId?: string | null;
-    dueDate?: string | null;
-    state?: string;
-    payDay?: number | null;
-  }): Promise<Service> => {
+  create: async (data: ServiceInput): Promise<Service> => {
     const res = await api.post('/services', data);
     return res.data.data;
   },
 
-  markAsPaid: async (id: string, state?: string): Promise<Service> => {
-    const res = await api.put(`/services/${id}/pay`, state ? { state } : undefined);
+  // Con transactionId el pago se enlaza a un gasto que ya existe
+  pay: async (
+    id: string,
+    data: { period?: string; amount?: number; transactionId?: string }
+  ): Promise<{ service: Service; budgetAlert: BudgetAlert | null }> => {
+    const res = await api.put(`/services/${id}/pay`, data);
+    return { service: res.data.data, budgetAlert: res.data.budgetAlert ?? null };
+  },
+
+  undoPay: async (id: string, period: string): Promise<Service> => {
+    const res = await api.delete(`/services/${id}/pay`, { params: { period } });
     return res.data.data;
   },
 
-  update: async (
-    id: string,
-    data: {
-      name?: string;
-      amount?: number;
-      categoryId?: string | null;
-      dueDate?: string | null;
-      state?: string;
-      payDay?: number | null;
-    }
-  ): Promise<Service> => {
+  skip: async (id: string, period: string): Promise<Service> => {
+    const res = await api.post(`/services/${id}/skip`, { period });
+    return res.data.data;
+  },
+
+  getMatches: async (id: string, amount: number): Promise<ServiceMatch[]> => {
+    const res = await api.get(`/services/${id}/matches`, { params: { amount } });
+    return res.data.data || [];
+  },
+
+  update: async (id: string, data: ServiceInput): Promise<Service> => {
     const res = await api.put(`/services/${id}`, data);
     return res.data.data;
   },

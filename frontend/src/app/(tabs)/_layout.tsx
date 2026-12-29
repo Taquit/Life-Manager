@@ -5,6 +5,7 @@ import { ThemeTokens } from '@/constants/theme';
 export default function AppTabs() {
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarStyle: {

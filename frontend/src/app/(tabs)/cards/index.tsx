@@ -16,9 +16,27 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ThemeTokens } from '@/constants/theme';
 import { cardsApi, getApiErrorMessage } from '@/services/api';
+import { syncReminders } from '@/services/reminders';
 import { Card } from '@/types';
+import { dayLabel } from '@/utils/dates';
+import { formatMoney } from '@/utils/format';
 
 export type { Card };
+
+const creditSummary = ({ statement, cutDay, payDay }: Card): { main: string; detail: string } => {
+  if (!cutDay || !payDay) {
+    return { main: 'Faltan datos', detail: 'Escribe el día de corte y el de pago' };
+  }
+  if (!statement) {
+    return { main: 'Falta tu deuda inicial', detail: 'Toca para escribir cuánto debes hoy' };
+  }
+  const next = `Para el corte del ${dayLabel(statement.nextCutDate)}: ${formatMoney(statement.accruing)}`;
+  if (statement.due === 0) return { main: 'Nada por pagar', detail: next };
+  return {
+    main: `${statement.overdue ? 'Vencido' : 'Por pagar'}: ${formatMoney(statement.due)}`,
+    detail: `Antes del ${dayLabel(statement.payDate)}\n${next}`,
+  };
+};
 
 export default function CardsScreen() {
   const router = useRouter();
@@ -78,6 +96,7 @@ export default function CardsScreen() {
             try {
               await cardsApi.delete(card.id);
               setCards((prev) => prev.filter((c) => c.id !== card.id));
+              syncReminders();
             } catch (err) {
               console.error('Error eliminando tarjeta:', err);
               Alert.alert('Error', getApiErrorMessage(err));
@@ -118,8 +137,8 @@ export default function CardsScreen() {
         {/* Subtitle */}
         <Text style={styles.subtitle}>
           {cards.length > 0
-            ? `${cards.length} ${cards.length === 1 ? 'tarjeta guardada' : 'tarjetas guardadas'} para asignar a tus movimientos. Las vinculadas a Google Pay registran el gasto solas.`
-            : 'Administra tus tarjetas de crédito y débito. Las vinculadas a Google Pay registran el gasto solas.'}
+            ? `${cards.length} ${cards.length === 1 ? 'tarjeta guardada' : 'tarjetas guardadas'} para asignar a tus movimientos. Los pagos que avisa tu banco se registran solos.`
+            : 'Administra tus tarjetas de crédito y débito. Los pagos que avisa tu banco se registran solos.'}
         </Text>
 
         {loading && !refreshing ? (
@@ -165,6 +184,9 @@ export default function CardsScreen() {
                     <Text style={styles.cardTypeLabel}>
                       {isCredit ? 'Crédito' : 'Débito'}
                     </Text>
+                    {card.needsReview && (
+                      <Text style={styles.reviewBadge}>Por completar</Text>
+                    )}
                   </View>
                   <View style={styles.cardActionsGroup}>
                     <Pressable
@@ -212,17 +234,10 @@ export default function CardsScreen() {
                   )}
                 </View>
 
-                {/* Credit info if applicable */}
                 {isCredit && (
-                  <View style={styles.creditInfoRow}>
-                    <Text style={styles.creditInfoText}>
-                      Corte día {card.cutDay ?? '—'} · Paga antes del {card.payDay ?? '—'}
-                    </Text>
-                    {card.alias && (
-                      <Text style={styles.creditInfoText}>
-                        {card.alias}
-                      </Text>
-                    )}
+                  <View style={styles.creditInfo}>
+                    <Text style={styles.creditDue}>{creditSummary(card).main}</Text>
+                    <Text style={styles.creditInfoText}>{creditSummary(card).detail}</Text>
                   </View>
                 )}
 
@@ -367,10 +382,26 @@ const styles = StyleSheet.create({
     color: '#B4A9E0',
     fontWeight: '500',
   },
-  creditInfoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  reviewBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: 'hidden',
+    backgroundColor: ThemeTokens.pendingBg,
+    color: ThemeTokens.pendingText,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  creditInfo: {
     marginBottom: 14,
+    gap: 3,
+  },
+  creditDue: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#F2EEFC',
   },
   creditInfoText: {
     fontSize: 12,

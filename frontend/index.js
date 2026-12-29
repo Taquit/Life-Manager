@@ -3,6 +3,8 @@ import 'expo-router/entry';
 import { AppRegistry, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { RNAndroidNotificationListenerHeadlessJsName } from 'react-native-android-notification-listener';
+import { withLock } from './src/services/lock';
+import { bankOf } from './src/services/notiParser';
 import { notiProcesor } from './src/services/notiProcesor';
 
 // Configuracion para mostrar alertas locales en primer plano cuando la app esta abierta
@@ -16,67 +18,28 @@ Notifications.setNotificationHandler({
   }),
 });
 
+const DEBUG_KEY = '@debug_notifications';
+
 const headlessNotificationListener = async ({ notification }) => {
-  if (notification) {
-    try {
-      // Parse the notification payload which is passed as a JSON string
-      const notificationData =
-        typeof notification === 'string' ? JSON.parse(notification) : notification;
-      console.log('Received notification in background:', notificationData);
+  if (!notification) return;
+  try {
+    const data = typeof notification === 'string' ? JSON.parse(notification) : notification;
 
-      if (!notificationData.time) {
-        notificationData.time = Date.now();
-      }
+    // Solo las apps de bancos admitidas. El resto ni se guarda ni se lee.
+    if (!bankOf(data)) return;
+    if (!data.time) data.time = Date.now();
 
-      // Lista de paquetes permitidos para bancos y billeteras
-      const ALLOWED_PACKAGES = [
-        'com.google.android.apps.walletnfcrel',
-        'com.google.android.apps.nfc.payment',
-        'com.bancomer.mbanking',
-        'co.com.lulobank.production',
-        'com.nequi.MobileApp',
-      ];
+    // Copia para la pantalla de depuracion (maximo 50). Sin iconos ni imagenes, que ocupan mucho.
+    const { app, title, text, bigText, time } = data;
+    await withLock(DEBUG_KEY, async () => {
+      const stored = await AsyncStorage.getItem(DEBUG_KEY);
+      const recent = [{ app, title, text, bigText, time }, ...(stored ? JSON.parse(stored) : [])];
+      await AsyncStorage.setItem(DEBUG_KEY, JSON.stringify(recent.slice(0, 50)));
+    });
 
-      const packageName = (notificationData.app || '').trim();
-      const packageOrAppName = `${notificationData.app || ''} ${notificationData.title || ''}`.toLowerCase();
-
-      const isAllowed =
-        ALLOWED_PACKAGES.includes(packageName) ||
-        packageOrAppName.includes('wallet') ||
-        packageOrAppName.includes('google pay') ||
-        packageOrAppName.includes('gpay') ||
-        packageOrAppName.includes('lulobank') ||
-        packageOrAppName.includes('lulo') ||
-        packageOrAppName.includes('nequi') ||
-        packageOrAppName.includes('bbva') ||
-        packageOrAppName.includes('bancomer');
-
-      // Si la app de la notificacion no pertenece a las entidades bancarias soportadas, la ignoramos
-      if (!isAllowed) {
-        return;
-      }
-
-      // Guardamos la notificacion en el almacenamiento local para poder leerla desde la pantalla de debug
-      const existingStr = await AsyncStorage.getItem('@debug_notifications');
-      let existing = [];
-      if (existingStr) {
-        existing = JSON.parse(existingStr);
-      }
-
-      // Anadimos la nueva y guardamos (maximo 50 para no llenar la memoria)
-      existing.unshift(notificationData);
-      if (existing.length > 50) existing.length = 50;
-
-      await AsyncStorage.setItem('@debug_notifications', JSON.stringify(existing));
-
-      // Procesar y registrar transaccion automatica en el backend (dispara notificacion local si es exitosa)
-      const success = await notiProcesor(notificationData);
-      if (success) {
-        console.log('Transaccion automatica bancaria procesada con exito');
-      }
-    } catch (error) {
-      console.error('Error processing notification:', error);
-    }
+    await notiProcesor(data);
+  } catch (error) {
+    console.error('Error procesando el aviso:', error);
   }
 };
 

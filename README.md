@@ -37,15 +37,24 @@ npx sst secret set SMTP_PASSWORD
 npx sst dev
 ```
 
-Las migraciones manuales están en `backend/migrations/` y se ejecutan en el SQL Editor de Supabase.
+Las migraciones manuales están en `backend/migrations/` y se ejecutan en el SQL Editor de Supabase, en orden. La `002_mejoras.sql` va después de la 001 y antes de desplegar este backend; se puede ejecutar más de una vez.
+
+### Pruebas
+
+`npm test` necesita una base PostgreSQL local, vacía y con SSL. Nunca apuntes a la de Supabase: las pruebas crean tablas y usuarios.
+
+```bash
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/lm_test npm test
+```
 
 ## Frontend
 
 ```bash
 cd frontend
-npm install
+npm install --legacy-peer-deps
 npx expo start          # servidor de desarrollo
 npx expo run:android    # build nativa (necesaria para leer notificaciones)
+npm test                # lectura de avisos, recordatorios, limpieza y CSV
 ```
 
 ## Ramas

@@ -1,10 +1,13 @@
 import { Hono } from "hono";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
-import { query, getTables, ensureUserTable } from "../db";
+import { query, getTables, ensureUserTable, withTransaction } from "../db";
 import { authMiddleware } from "../middleware/auth";
+import { checkCurrentPassword } from "../lib/passwordCheck";
 import { createSession, rotateSession, revokeSession, revokeAllSessions } from "../sessions";
 import { UserDTO, RegisterUserDTO, LoginDTO, UpdateUserDTO, AppEnv } from "../types";
+
+const MIN_PASSWORD_LENGTH = 8;
 
 export const userRoutes = new Hono<AppEnv>();
 
@@ -171,44 +174,51 @@ userRoutes.get("/me", authMiddleware, getUserProfileHandler);
 userRoutes.get("/profile", authMiddleware, getUserProfileHandler);
 
 
-// PUT /user (Actualizacion)
+// PUT /user: cambia el nombre, o la contrasena si se confirma la actual
 userRoutes.put("/", authMiddleware, async (c) => {
   const userId = c.get("userId");
   const body: UpdateUserDTO = await c.req.json().catch(() => ({} as any));
-  const { name, email, password } = body;
+  const name = typeof body.name === "string" ? body.name.trim() : undefined;
+  const { password } = body;
+
+  if (body.name !== undefined && !name) {
+    return c.json({ error: "El nombre no puede quedar vacío" }, 400);
+  }
+  if (password !== undefined && (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH)) {
+    return c.json(
+      { error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres` },
+      400
+    );
+  }
 
   try {
     const { userTable } = await getTables();
+    if (body.email !== undefined) {
+      // Quien cambie el correo podria recuperar la contrasena: requiere confirmar el nuevo
+      const current = await query(`SELECT email FROM ${userTable} WHERE id = $1`, [userId]);
+      if (body.email !== current.rows[0]?.email) {
+        return c.json({ error: "Por ahora no se puede cambiar el correo" }, 400);
+      }
+    }
 
-    let hashedPassword = null;
+    let hashedPassword: string | null = null;
     if (password) {
-      const salt = await bcrypt.genSalt(10);
-      hashedPassword = await bcrypt.hash(password, salt);
+      const rejected = await checkCurrentPassword(userId, body.currentPassword);
+      if (rejected) return c.json({ error: rejected.error }, rejected.status);
+      hashedPassword = await bcrypt.hash(password, 10);
     }
 
-    const updateQuery = `
-      UPDATE ${userTable}
-      SET
-        name = COALESCE($1, name),
-        email = COALESCE($2, email),
-        password = COALESCE($3, password),
-        token_version = token_version + CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END
-      WHERE id = $4
-      RETURNING id, name, email, token_version;
-    `;
-    const values = [name ?? null, email ?? null, hashedPassword, userId];
-    const result = await query(updateQuery, values);
-
-    if (result.rows.length === 0) {
-      return c.json({ error: "Usuario no encontrado" }, 404);
-    }
-
+    const result = await query(
+      `UPDATE ${userTable}
+       SET name = COALESCE($1, name),
+           password = COALESCE($2, password),
+           token_version = token_version + CASE WHEN $2::text IS NULL THEN 0 ELSE 1 END
+       WHERE id = $3
+       RETURNING id, name, email, token_version`,
+      [name ?? null, hashedPassword, userId]
+    );
     const row = result.rows[0];
-    const userDto: UserDTO = {
-      id: row.id,
-      name: row.name,
-      email: row.email,
-    };
+    if (!row) return c.json({ error: "Usuario no encontrado" }, 404);
 
     // Cambiar la contrasena cierra todas las sesiones; este dispositivo recibe una nueva
     let session = {};
@@ -217,27 +227,34 @@ userRoutes.put("/", authMiddleware, async (c) => {
       session = await createSession(row.id, row.token_version);
     }
 
-    return c.json({
-      message: "Usuario actualizado correctamente",
-      data: userDto,
-      ...session,
-    });
+    const data: UserDTO = { id: row.id, name: row.name, email: row.email };
+    return c.json({ message: "Usuario actualizado correctamente", data, ...session });
   } catch (err: any) {
     return c.json({ error: "Error actualizando usuario", details: err.message }, 500);
   }
 });
 
-// DELETE /user (Eliminacion)
+// DELETE /user { password, confirm: "ELIMINAR" }: borra la cuenta y todos sus datos
 userRoutes.delete("/", authMiddleware, async (c) => {
   const userId = c.get("userId");
+  const body = await c.req.json().catch(() => ({} as any));
+  if (body.confirm !== "ELIMINAR") {
+    return c.json({ error: "Escribe ELIMINAR para confirmar" }, 400);
+  }
 
   try {
-    const { userTable } = await getTables();
-    await query(`DELETE FROM ${userTable} WHERE id = $1`, [userId]);
+    const rejected = await checkCurrentPassword(userId, body.password);
+    if (rejected) return c.json({ error: rejected.error }, rejected.status);
 
-    return c.json({
-      message: "Cuenta de usuario eliminada correctamente",
+    const { userTable, transactionTable, serviceTable, cardTable, categoryTable } = await getTables();
+    await withTransaction(async (run) => {
+      // En orden y no solo por cascada: funciona tambien si falta la migracion 001
+      for (const table of [transactionTable, serviceTable, cardTable, categoryTable]) {
+        await run(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
+      }
+      await run(`DELETE FROM ${userTable} WHERE id = $1`, [userId]);
     });
+    return c.json({ message: "Cuenta de usuario eliminada correctamente" });
   } catch (err: any) {
     return c.json({ error: "Error eliminando usuario", details: err.message }, 500);
   }

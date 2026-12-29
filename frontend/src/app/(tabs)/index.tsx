@@ -16,6 +16,10 @@ import { ThemeTokens } from '@/constants/theme';
 import { transactionsApi, servicesApi, userApi } from '@/services/api';
 import { Transaction, Service, MonthlySummary, User } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { TransactionRow } from '@/components/TransactionRow';
+import { getReviewNotices, needsAttention } from '@/services/reviewNotices';
+import { formatMoney } from '@/utils/format';
+import { statusText } from '@/utils/services';
 
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -30,6 +34,8 @@ export default function InicioScreen() {
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
+
+  const [toReview, setToReview] = useState(0);
 
   const currentDateInfo = useMemo(() => {
     const now = new Date();
@@ -51,7 +57,7 @@ export default function InicioScreen() {
         userApi.getProfile().catch(() => null),
         transactionsApi.getSummary(currentDateInfo.monthIso).catch(() => null),
         servicesApi.getAll('pendiente').catch(() => []),
-        transactionsApi.getAll({ limit: 5 }).catch(() => []),
+        transactionsApi.getPage({ limit: 5 }).then((page) => page.data).catch(() => []),
       ]);
       if (userRes) setUser(userRes);
       if (sumRes) setSummary(sumRes);
@@ -68,6 +74,7 @@ export default function InicioScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
+      getReviewNotices().then((notices) => setToReview(notices.filter(needsAttention).length));
     }, [currentDateInfo.monthIso])
   );
 
@@ -134,6 +141,20 @@ export default function InicioScreen() {
           </View>
         </View>
 
+        {toReview > 0 && (
+          <Pressable
+            style={styles.reviewBanner}
+            onPress={() => router.push('/review-notices' as any)}
+          >
+            <Text style={styles.reviewTitle}>
+              {toReview} {toReview === 1 ? 'aviso por revisar' : 'avisos por revisar'}
+            </Text>
+            <Text style={styles.reviewText}>
+              No se registraron porque no confirman un pago. Toca para decidir.
+            </Text>
+          </Pressable>
+        )}
+
         {/* Banner de Registro Automatico Google Wallet */}
         <View style={styles.autoCaptureBanner}>
           <View style={styles.autoCaptureBannerLeft}>
@@ -144,9 +165,9 @@ export default function InicioScreen() {
               style={{ marginRight: 10 }}
             />
             <View style={{ flex: 1 }}>
-              <Text style={styles.autoCaptureTitle}>Captura Google Wallet</Text>
+              <Text style={styles.autoCaptureTitle}>Registro automático</Text>
               <Text style={styles.autoCaptureSubtitle}>
-                Registra compras NFC al instante en segundo plano.
+                Tus pagos se registran cuando avisan tus bancos.
               </Text>
             </View>
           </View>
@@ -174,7 +195,7 @@ export default function InicioScreen() {
             <View style={styles.heroCard}>
               <Text style={styles.heroLabel}>{currentDateInfo.heroLabel}</Text>
               <Text style={styles.heroAmount}>
-                ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                {formatMoney(netBalance)}
               </Text>
 
               <View style={styles.balanceDivider} />
@@ -191,7 +212,7 @@ export default function InicioScreen() {
                     <Text style={styles.breakdownLabel}>Ingresos</Text>
                   </View>
                   <Text style={styles.breakdownAmount}>
-                    +${totalIncome.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    +{formatMoney(totalIncome)}
                   </Text>
                 </View>
 
@@ -208,7 +229,7 @@ export default function InicioScreen() {
                     <Text style={styles.breakdownLabel}>Gastos</Text>
                   </View>
                   <Text style={styles.breakdownAmount}>
-                    -${totalExpense.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    -{formatMoney(totalExpense)}
                   </Text>
                 </View>
               </View>
@@ -224,7 +245,7 @@ export default function InicioScreen() {
 
             {services.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyCardText}>No tienes servicios pendientes para este mes</Text>
+                <Text style={styles.emptyCardText}>No debes ningún servicio</Text>
               </View>
             ) : (
               <ScrollView
@@ -233,22 +254,27 @@ export default function InicioScreen() {
                 contentContainerStyle={styles.carouselContainer}
               >
                 {services.map((srv) => (
-                  <View key={srv.id} style={styles.serviceCard}>
+                  <Pressable
+                    key={srv.id}
+                    style={styles.serviceCard}
+                    onPress={() => router.push(`/(tabs)/servicios?pay=${srv.id}` as any)}
+                  >
                     <CategoryIcon name={srv.name} size={40} iconSize={20} borderRadius={12} />
                     <Text style={styles.serviceName} numberOfLines={1}>
                       {srv.name}
                     </Text>
-                    <Text style={styles.serviceDueDate}>
-                      {srv.payDay
-                        ? `Día ${srv.payDay}`
-                        : srv.dueDate
-                        ? (srv.dueDate.toLowerCase().startsWith('vence') ? srv.dueDate : `Vence ${srv.dueDate}`)
-                        : 'Pronto'}
+                    <Text
+                      style={[
+                        styles.serviceDueDate,
+                        srv.state === 'vencido' && { color: ThemeTokens.expenseText },
+                      ]}
+                    >
+                      {statusText(srv)}
                     </Text>
                     <Text style={styles.serviceAmount}>
-                      ${srv.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {formatMoney(srv.amount)}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </ScrollView>
             )}
@@ -284,7 +310,7 @@ export default function InicioScreen() {
                       />
                       <Text style={styles.categoryName}>{cat.categoryName}</Text>
                       <Text style={styles.categoryAmount}>
-                        ${cat.totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        {formatMoney(cat.totalAmount)}
                       </Text>
                     </View>
                     <View style={styles.progressTrack}>
@@ -317,54 +343,14 @@ export default function InicioScreen() {
               </View>
             ) : (
               <View style={styles.transactionsCard}>
-                {recentTransactions.map((tx, index) => {
-                  const isIncome = tx.type === 'ingreso';
-                  const isAuto = tx.origin === 'automático_google_pay';
-                  return (
-                    <Pressable
-                      key={tx.id}
-                      style={[
-                        styles.txItemRow,
-                        index < recentTransactions.length - 1 && styles.txItemDivider,
-                      ]}
-                      onPress={() => router.push(`/(tabs)/transaccion/${tx.id}` as any)}
-                    >
-                      <CategoryIcon
-                        name={tx.categoryName || tx.note}
-                        color={tx.categoryColor}
-                        size={40}
-                        iconSize={20}
-                        borderRadius={12}
-                        style={{ marginRight: 12 }}
-                      />
-                      <View style={styles.txDetails}>
-                        <Text style={styles.txTitle}>{tx.note || tx.categoryName || 'Movimiento'}</Text>
-                        <Text style={styles.txSubtitle}>
-                          {tx.categoryName || 'General'}
-                          {tx.cardBanco ? ` · ${tx.cardBanco}` : ''}
-                        </Text>
-                      </View>
-                      <View style={styles.txAmountContainer}>
-                        {isAuto && (
-                          <SymbolView
-                            name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
-                            size={14}
-                            tintColor={ThemeTokens.textTertiary}
-                            style={{ marginRight: 6 }}
-                          />
-                        )}
-                        <Text
-                          style={[
-                            styles.txAmount,
-                            { color: isIncome ? ThemeTokens.incomeText : ThemeTokens.expenseText },
-                          ]}
-                        >
-                          {isIncome ? '+' : '-'}${tx.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
+                {recentTransactions.map((tx, index) => (
+                  <TransactionRow
+                    key={tx.id}
+                    tx={tx}
+                    divider={index < recentTransactions.length - 1}
+                    onPress={() => router.push(`/(tabs)/transaccion/${tx.id}` as any)}
+                  />
+                ))}
               </View>
             )}
           </>
@@ -669,36 +655,24 @@ const styles = StyleSheet.create({
     borderColor: '#2E2757',
     marginBottom: 20,
   },
-  txItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
+  reviewBanner: {
+    backgroundColor: ThemeTokens.pendingBg,
+    borderColor: ThemeTokens.pendingText,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 14,
   },
-  txItemDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
+  reviewTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: ThemeTokens.pendingText,
   },
-  txDetails: {
-    flex: 1,
-  },
-  txTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#F2EEFC',
-  },
-  txSubtitle: {
-    fontSize: 12,
-    color: '#8A7FBD',
+  reviewText: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: ThemeTokens.textPrimary,
     marginTop: 2,
-  },
-  txAmountContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  txAmount: {
-    fontSize: 15.5,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
   fab: {
     position: 'absolute',

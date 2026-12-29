@@ -1,3 +1,5 @@
+import type { CardStatement } from "../lib/cardStatements";
+
 // --- User Types ---
 export interface UserRecord {
   id: string;
@@ -29,6 +31,7 @@ export interface UpdateUserDTO {
   name?: string;
   email?: string;
   password?: string;
+  currentPassword?: string;
 }
 
 export interface ForgotPasswordDTO {
@@ -80,19 +83,6 @@ export interface UpdateCategoryDTO {
 }
 
 // --- Card Types ---
-export interface CardRecord {
-  id: string | number;
-  user_id: string;
-  alias?: string | null;
-  banco: string;
-  type: string;
-  last_4: string;
-  color: string;
-  linked_google: boolean;
-  cut_day: number | null;
-  pay_day: number | null;
-}
-
 export interface CardDTO {
   id: string;
   userId: string;
@@ -104,6 +94,12 @@ export interface CardDTO {
   linkedGoogle: boolean;
   cutDay: number | null;
   payDay: number | null;
+  // Creada por la app a partir de una notificacion: falta confirmar si es de credito
+  needsReview: boolean;
+  creditLimit: number | null;
+  openingBalance: number | null;
+  openingDate: string | null;
+  statement: CardStatement | null;
 }
 
 export interface CreateCardDTO {
@@ -120,6 +116,8 @@ export interface CreateCardDTO {
   cut_day?: number | null;
   payDay?: number | null;
   pay_day?: number | null;
+  creditLimit?: number | null;
+  openingBalance?: number | null;
 }
 
 export interface UpdateCardDTO {
@@ -136,21 +134,11 @@ export interface UpdateCardDTO {
   cut_day?: number | null;
   payDay?: number | null;
   pay_day?: number | null;
+  creditLimit?: number | null;
+  openingBalance?: number | null;
 }
 
 // --- Service Types ---
-export interface ServiceRecord {
-  id: string | number;
-  user_id: string;
-  category_id: string | number | null;
-  name: string;
-  amount: number | string;
-  due_date: string | Date | null;
-  state: string;
-  pay_day: number | null;
-  category_name?: string | null;
-}
-
 export interface ServiceDTO {
   id: string;
   userId: string;
@@ -158,53 +146,24 @@ export interface ServiceDTO {
   name: string;
   amount: number;
   dueDate: string | null;
-  state: string;
   payDay: number | null;
+  frequencyMonths: number;
+  startPeriod: string;
   categoryName?: string | null;
-}
-
-export interface CreateServiceDTO {
-  name: string;
-  amount: number;
-  categoryId?: string | number | null;
-  category_id?: string | number | null;
-  dueDate?: string | null;
-  due_date?: string | null;
-  state?: string;
-  payDay?: number | null;
-  pay_day?: number | null;
-}
-
-export interface UpdateServiceDTO {
-  name?: string;
-  amount?: number;
-  categoryId?: string | number | null;
-  category_id?: string | number | null;
-  dueDate?: string | null;
-  due_date?: string | null;
-  state?: string;
-  payDay?: number | null;
-  pay_day?: number | null;
+  state: "pendiente" | "pagado" | "vencido" | "programado";
+  recurring: boolean;
+  currentPeriod: string;
+  pendingPeriods: { period: string; dueDate: string | null; overdue: boolean }[];
+  next: { period: string; dueDate: string | null; overdue: boolean } | null;
+  currentPayment: {
+    period: string;
+    status: "pagado" | "omitido";
+    amount: number | null;
+    transactionId: string | null;
+  } | null;
 }
 
 // --- Transaction Types ---
-export interface TransactionRecord {
-  id: string | number;
-  category_id: string | number | null;
-  user_id: string;
-  card_id: string | number | null;
-  type: string;
-  amount: number | string;
-  date: string | Date;
-  note: string | null;
-  origin: string;
-  category_name?: string | null;
-  category_color?: string | null;
-  category_icon?: string | null;
-  card_banco?: string | null;
-  card_last_4?: string | null;
-}
-
 export interface TransactionDTO {
   id: string;
   userId: string;
@@ -215,6 +174,13 @@ export interface TransactionDTO {
   date: string;
   note: string | null;
   origin: string;
+  isAuto: boolean;
+  merchant: string | null;
+  originalText: string | null;
+  installments: number;
+  // Solo en 'pago_tarjeta': cuenta desde la que se pago (cardId es la tarjeta pagada)
+  sourceCardId: string | null;
+  possibleDuplicateOf: string | null;
   categoryName?: string | null;
   categoryColor?: string | null;
   categoryIcon?: string | null;
@@ -231,9 +197,9 @@ export interface CreateTransactionDTO {
   card_id?: string | number | null;
   note?: string | null;
   title?: string;
-  origin?: string;
   date?: string;
-  isAuto?: boolean;
+  installments?: number;
+  sourceCardId?: string | number | null;
 }
 
 export interface UpdateTransactionDTO {
@@ -245,29 +211,23 @@ export interface UpdateTransactionDTO {
   card_id?: string | number | null;
   note?: string | null;
   title?: string;
-  origin?: string;
   date?: string;
-  isAuto?: boolean;
-}
-
-export interface GooglePayTransactionDTO {
-  amount: number;
-  cardLast4: string;
-  merchant?: string | null;
-  note?: string | null;
-  date?: string | null;
+  installments?: number;
+  sourceCardId?: string | number | null;
 }
 
 export interface AutoTransactionDTO {
   amount: number;
-  type?: 'gasto' | 'ingreso';
+  type?: 'gasto' | 'ingreso' | 'pago_tarjeta';
   cardLast4?: string | null;
   bankName?: string | null;
   merchant?: string | null;
   note?: string | null;
   date?: string | null;
   origin?: string | null;
-  categoryName?: string | null;
+  originalText?: string | null;
+  isTransfer?: boolean;
+  isRefund?: boolean;
 }
 
 // --- Summary Types ---

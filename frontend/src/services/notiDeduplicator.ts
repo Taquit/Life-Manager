@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { withLock } from './lock';
+import type { MovementType } from './notiParser';
 
 const STORAGE_KEY = '@moneyapp_recent_gpay_notis';
 const EXACT_DUPLICATE_WINDOW_MS = 2 * 60 * 1000; // 2 minutos
@@ -7,7 +9,7 @@ const MAX_STORED_ITEMS = 50;
 
 export interface RecentNotification {
   amount: number;
-  type: 'gasto' | 'ingreso';
+  type: MovementType;
   bankName: string;
   cardLast4?: string | null;
   timestamp: number;
@@ -18,9 +20,14 @@ export interface DeduplicationResult {
   isCrossApp: boolean;
 }
 
-export const checkDuplicateNotification = async (
+// Por turnos: dos avisos a la vez leerian la misma lista y ninguno veria al otro
+export const checkDuplicateNotification = (
+  ...args: Parameters<typeof check>
+): Promise<DeduplicationResult> => withLock(STORAGE_KEY, () => check(...args));
+
+const check = async (
   amount: number,
-  type: 'gasto' | 'ingreso',
+  type: MovementType,
   bankName: string,
   cardLast4?: string | null
 ): Promise<DeduplicationResult> => {
@@ -107,24 +114,6 @@ export const checkDuplicateNotification = async (
       isDuplicate: false,
       isCrossApp: false,
     };
-  }
-};
-
-export const isDuplicateNotification = async (
-  amount: number,
-  cardLast4OrKey: string = 'auto'
-): Promise<boolean> => {
-  try {
-    const result = await checkDuplicateNotification(
-      amount,
-      'gasto',
-      cardLast4OrKey,
-      cardLast4OrKey
-    );
-    return result.isDuplicate;
-  } catch (error) {
-    console.error('Error en isDuplicateNotification:', error);
-    return false;
   }
 };
 

@@ -1,338 +1,273 @@
-// frontend/src/app/(tabs)/transaccion/index.tsx
-import React, { useState, useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
   ActivityIndicator,
+  FlatList,
+  Pressable,
   RefreshControl,
+  StyleSheet,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { ThemeTokens } from '@/constants/theme';
-import { transactionsApi, categoriesApi } from '@/services/api';
-import { Transaction, Category } from '@/types';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { TransactionRow } from '@/components/TransactionRow';
+import { Button, Chips, Notice } from '@/components/ui/Form';
+import { Radii, ThemeTokens } from '@/constants/theme';
+import { categoriesApi, getApiErrorMessage, transactionsApi } from '@/services/api';
+import { Category, Transaction, TransactionFilters, TransactionPage } from '@/types';
+import { addMonths, localDay, localMonth, monthLabel, relativeDayLabel } from '@/utils/dates';
+import { formatMoney } from '@/utils/format';
 
-export type Transaccion = Transaction;
+const PAGE_SIZE = 50;
 
-const MONTH_NAMES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-];
+const TYPE_FILTERS: Record<string, TransactionFilters> = {
+  todas: {},
+  ingresos: { type: 'ingreso' },
+  gastos: { type: 'gasto' },
+  pagos: { type: 'pago_tarjeta' },
+  sin: { categoryId: 'none' },
+};
+
+interface DayGroup {
+  day: string;
+  items: Transaction[];
+}
 
 export default function MovimientosScreen() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [activeFilter, setActiveFilter] = useState('todas');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [filter, setFilter] = useState('todas');
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [month, setMonth] = useState(localMonth);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [page, setPage] = useState<TransactionPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Solo vale la respuesta de la ultima busqueda, aunque una anterior tarde mas
+  const requestId = useRef(0);
+  const loadedCount = useRef(0);
+  useEffect(() => {
+    loadedCount.current = page?.data.length ?? 0;
+  }, [page]);
 
-  const monthLabel = useMemo(() => {
-    return `${MONTH_NAMES[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
-  }, [selectedDate]);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const loadTransactions = async () => {
+  const filters = useMemo<TransactionFilters>(
+    () => ({
+      ...(TYPE_FILTERS[filter] ?? { categoryId: filter }),
+      month,
+      q: query || undefined,
+      limit: PAGE_SIZE,
+    }),
+    [filter, month, query]
+  );
+
+  const load = useCallback(async () => {
+    const current = ++requestId.current;
     try {
-      const year = selectedDate.getFullYear();
-      const month = selectedDate.getMonth();
-      const startDate = new Date(year, month, 1).toISOString();
-      const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999).toISOString();
-
-      let typeParam: string | undefined = undefined;
-      let categoryIdParam: string | undefined = undefined;
-
-      if (activeFilter === 'ingresos') typeParam = 'ingreso';
-      else if (activeFilter === 'gastos') typeParam = 'gasto';
-      else if (activeFilter !== 'todas') {
-        categoryIdParam = activeFilter;
-      }
-
-      const [data, cats] = await Promise.all([
-        transactionsApi.getAll({
-          type: typeParam,
-          categoryId: categoryIdParam,
-          startDate,
-          endDate,
-          limit: 100,
-        }),
-        categoriesApi.getAll().catch(() => []),
-      ]);
-
-      setTransactions(data);
-      setCategories(cats);
+      // Al volver de un movimiento se conserva lo que ya se habia cargado
+      const limit = Math.min(200, Math.max(PAGE_SIZE, loadedCount.current));
+      const first = await transactionsApi.getPage({ ...filters, limit });
+      if (current !== requestId.current) return;
+      setPage(first);
+      setError(null);
     } catch (err) {
-      console.error('Error cargando movimientos:', err);
+      if (current === requestId.current) setError(getApiErrorMessage(err));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (current === requestId.current) setRefreshing(false);
     }
-  };
+  }, [filters]);
+
+  // Al cambiar de filtro no se muestran los movimientos del anterior
+  useEffect(() => setPage(null), [filters]);
 
   useFocusEffect(
     useCallback(() => {
-      loadTransactions();
-    }, [activeFilter, selectedDate])
+      load();
+      categoriesApi.getAll().then(setCategories).catch(() => {});
+    }, [load])
   );
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    loadTransactions();
+  const loadMore = async () => {
+    if (!page?.nextCursor || loadingMore) return;
+    const current = requestId.current;
+    setLoadingMore(true);
+    try {
+      const next = await transactionsApi.getPage({ ...filters, cursor: page.nextCursor });
+      if (current !== requestId.current) return;
+      setPage({ ...page, data: [...page.data, ...next.data], nextCursor: next.nextCursor });
+    } catch (err) {
+      if (current === requestId.current) setError(getApiErrorMessage(err));
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
-  const handlePrevMonth = () => {
-    setSelectedDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-  };
+  const groups = useMemo(() => {
+    const byDay = new Map<string, Transaction[]>();
+    for (const tx of page?.data ?? []) {
+      const day = localDay(new Date(tx.date));
+      byDay.set(day, [...(byDay.get(day) ?? []), tx]);
+    }
+    return [...byDay].map(([day, items]): DayGroup => ({ day, items }));
+  }, [page]);
 
-  const handleNextMonth = () => {
-    setSelectedDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-  };
-
-  const filterChips = useMemo(() => {
-    const base = [
-      { key: 'todas', label: 'Todas' },
-      { key: 'ingresos', label: 'Ingresos' },
-      { key: 'gastos', label: 'Gastos' },
-    ];
-    const catChips = categories.map((c) => ({
-      key: c.id,
-      label: c.name,
-    }));
-    return [...base, ...catChips];
-  }, [categories]);
-
-  // Filter transactions by search query
-  const filteredTransactions = useMemo(() => {
-    if (!searchQuery.trim()) return transactions;
-    const q = searchQuery.toLowerCase();
-    return transactions.filter(
-      (tx) =>
-        (tx.note && tx.note.toLowerCase().includes(q)) ||
-        (tx.categoryName && tx.categoryName.toLowerCase().includes(q)) ||
-        (tx.cardBanco && tx.cardBanco.toLowerCase().includes(q))
-    );
-  }, [transactions, searchQuery]);
-
-  // Group transactions by date
-  const groupedTransactions = useMemo(() => {
-    const now = new Date();
-    const todayStr = now.toISOString().substring(0, 10);
-    const yesterday = new Date(Date.now() - 86400000);
-    const yesterdayStr = yesterday.toISOString().substring(0, 10);
-
-    const groups: Record<string, Transaction[]> = {};
-
-    filteredTransactions.forEach((tx) => {
-      const txDateStr = tx.date ? tx.date.substring(0, 10) : todayStr;
-      let label = txDateStr;
-
-      if (txDateStr === todayStr) {
-        label = 'HOY';
-      } else if (txDateStr === yesterdayStr) {
-        label = 'AYER';
-      } else {
-        const parts = txDateStr.split('-');
-        if (parts.length === 3) {
-          const day = parseInt(parts[2], 10);
-          const mIdx = parseInt(parts[1], 10) - 1;
-          label = `${day} DE ${MONTH_NAMES[mIdx]?.toUpperCase() || parts[1]}`;
-        }
-      }
-
-      if (!groups[label]) {
-        groups[label] = [];
-      }
-      groups[label].push(tx);
-    });
-
-    return groups;
-  }, [filteredTransactions]);
+  const chips = [
+    { value: 'todas', label: 'Todas' },
+    { value: 'gastos', label: 'Gastos' },
+    { value: 'ingresos', label: 'Ingresos' },
+    { value: 'pagos', label: 'Pagos de tarjeta' },
+    { value: 'sin', label: 'Sin categoría' },
+    ...categories.map((category) => ({ value: category.id, label: category.name })),
+  ];
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Movimientos</Text>
-        <View style={styles.headerActions}>
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => router.push('/(tabs)/categoria' as any)}
-          >
-            <SymbolView
-              name={{ ios: 'tag.fill', android: 'label', web: 'label' }}
-              size={18}
-              tintColor="#8A7FBD"
-            />
-          </Pressable>
-        </View>
+        <Pressable
+          style={styles.iconButton}
+          onPress={() => router.push('/(tabs)/categoria' as any)}
+          accessibilityLabel="Categorías"
+        >
+          <SymbolView
+            name={{ ios: 'tag.fill', android: 'label', web: 'label' }}
+            size={18}
+            tintColor={ThemeTokens.textTertiary}
+          />
+        </Pressable>
       </View>
 
-      {/* Search Bar */}
-      <View style={styles.searchBarContainer}>
+      <View style={styles.searchBar}>
         <SymbolView
           name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
           size={18}
-          tintColor="#8A7FBD"
+          tintColor={ThemeTokens.textTertiary}
           style={{ marginRight: 10 }}
         />
         <TextInput
-          style={styles.searchTextInput}
-          placeholder="Buscar por concepto o categoría..."
-          placeholderTextColor="#8A7FBD"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
+          style={styles.searchInput}
+          placeholder="Buscar en todo el mes"
+          placeholderTextColor={ThemeTokens.textTertiary}
+          value={search}
+          onChangeText={setSearch}
         />
-        {searchQuery.length > 0 && (
-          <Pressable onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch('')} hitSlop={8} accessibilityLabel="Borrar búsqueda">
             <SymbolView
               name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
               size={18}
-              tintColor="#8A7FBD"
+              tintColor={ThemeTokens.textTertiary}
             />
           </Pressable>
         )}
       </View>
 
-      {/* Month Selector */}
       <View style={styles.monthSelector}>
-        <Pressable style={styles.chevronButton} onPress={handlePrevMonth}>
+        <Pressable
+          style={styles.chevron}
+          onPress={() => setMonth(addMonths(month, -1))}
+          accessibilityLabel="Mes anterior"
+        >
           <SymbolView
             name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
             size={16}
-            tintColor="#8A7FBD"
+            tintColor={ThemeTokens.textTertiary}
           />
         </Pressable>
-        <Text style={styles.monthText}>{monthLabel}</Text>
-        <Pressable style={styles.chevronButton} onPress={handleNextMonth}>
+        <Text style={styles.monthText}>{monthLabel(month)}</Text>
+        <Pressable
+          style={styles.chevron}
+          onPress={() => setMonth(addMonths(month, 1))}
+          accessibilityLabel="Mes siguiente"
+        >
           <SymbolView
             name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
             size={16}
-            tintColor="#8A7FBD"
+            tintColor={ThemeTokens.textTertiary}
           />
         </Pressable>
       </View>
 
-      {/* Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterChipsScroll}
-        contentContainerStyle={styles.filterChipsRow}
-      >
-        {filterChips.map((chip) => {
-          const isSelected = activeFilter === chip.key;
-          return (
-            <Pressable
-              key={chip.key}
-              style={[
-                styles.chip,
-                isSelected ? styles.chipActive : styles.chipInactive,
-              ]}
-              onPress={() => setActiveFilter(chip.key)}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  isSelected ? styles.chipTextActive : styles.chipTextInactive,
-                ]}
-              >
-                {chip.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.filters}>
+        <Chips options={chips} value={filter} onChange={setFilter} />
+      </View>
 
-      {/* Transactions List */}
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
+      <FlatList
+        data={groups}
+        keyExtractor={(group) => group.day}
+        contentContainerStyle={styles.listContent}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={onRefresh}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
             tintColor={ThemeTokens.brandFill}
           />
         }
-      >
-        {loading && !refreshing ? (
-          <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
-        ) : Object.keys(groupedTransactions).length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>Sin movimientos</Text>
-            <Text style={styles.emptySubtitle}>
-              Tus transacciones manuales y de Google Pay para este período aparecerán aquí.
-            </Text>
-          </View>
-        ) : (
-          Object.entries(groupedTransactions).map(([dateLabel, items]) => (
-            <View key={dateLabel} style={styles.dateGroup}>
-              <Text style={styles.dateHeader}>{dateLabel}</Text>
-              <View style={styles.dateCardContainer}>
-                {items.map((tx, idx) => {
-                  const isIncome = tx.type === 'ingreso';
-                  const isAuto = tx.origin === 'automático_google_pay';
-                  return (
-                    <Pressable
-                      key={tx.id}
-                      style={[
-                        styles.txItemRow,
-                        idx < items.length - 1 && styles.txItemDivider,
-                      ]}
-                      onPress={() => router.push(`/(tabs)/transaccion/${tx.id}` as any)}
-                    >
-                      <CategoryIcon
-                        name={tx.categoryName || tx.note}
-                        color={tx.categoryColor}
-                        size={40}
-                        iconSize={20}
-                        borderRadius={12}
-                        style={{ marginRight: 12 }}
-                      />
-                      <View style={styles.txDetails}>
-                        <Text style={styles.txTitle}>{tx.note || tx.categoryName || 'Movimiento'}</Text>
-                        <Text style={styles.txSubtitle}>
-                          {tx.categoryName || 'General'}
-                          {tx.cardBanco ? ` · ${tx.cardBanco}` : ''}
-                        </Text>
-                      </View>
-                      <View style={styles.txAmountContainer}>
-                        {isAuto && (
-                          <SymbolView
-                            name={{ ios: 'wave.3.forward', android: 'contactless', web: 'contactless' }}
-                            size={14}
-                            tintColor={ThemeTokens.textTertiary}
-                            style={{ marginRight: 6 }}
-                          />
-                        )}
-                        <Text
-                          style={[
-                            styles.txAmount,
-                            { color: isIncome ? ThemeTokens.incomeText : ThemeTokens.expenseText },
-                          ]}
-                        >
-                          {isIncome ? '+' : '-'}${tx.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
+        ListHeaderComponent={
+          <>
+            {error && (
+              <Notice tone="error">
+                <Text style={styles.errorText}>{error}</Text>
+                <Button title="Reintentar" kind="secondary" onPress={load} style={{ marginTop: 12 }} />
+              </Notice>
+            )}
+            {page?.totals && page.totals.count > 0 && (
+              <Text style={styles.totals}>
+                {page.totals.count} {page.totals.count === 1 ? 'movimiento' : 'movimientos'}
+                {page.totals.expense > 0 && ` · Gastos ${formatMoney(page.totals.expense)}`}
+                {page.totals.income > 0 && ` · Ingresos ${formatMoney(page.totals.income)}`}
+              </Text>
+            )}
+          </>
+        }
+        ListEmptyComponent={
+          error ? null : !page ? (
+            <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>Sin movimientos</Text>
+              <Text style={styles.emptyText}>
+                {query ? `No hay resultados para "${query}" en este mes.` : 'No hay nada en este mes.'}
+              </Text>
             </View>
-          ))
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? <ActivityIndicator color={ThemeTokens.brandFill} /> : null
+        }
+        renderItem={({ item: group }) => (
+          <View style={styles.group}>
+            <Text style={styles.dayLabel}>{relativeDayLabel(group.day)}</Text>
+            <View style={styles.card}>
+              {group.items.map((tx, index) => (
+                <TransactionRow
+                  key={tx.id}
+                  tx={tx}
+                  divider={index < group.items.length - 1}
+                  onPress={() => router.push(`/(tabs)/transaccion/${tx.id}` as any)}
+                />
+              ))}
+            </View>
+          </View>
         )}
-      </ScrollView>
+      />
 
-      {/* FAB: Nueva Transacción */}
       <Pressable
         style={styles.fab}
         onPress={() => router.push('/(tabs)/transaccion/new' as any)}
+        accessibilityLabel="Nuevo movimiento"
       >
         <SymbolView
           name={{ ios: 'plus', android: 'add', web: 'add' }}
@@ -345,179 +280,75 @@ export default function MovimientosScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#0D0B1A',
-  },
+  safeArea: { flex: 1, backgroundColor: ThemeTokens.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingVertical: 12,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#F2EEFC',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  headerTitle: { fontSize: 24, fontWeight: '700', color: ThemeTokens.textPrimary },
   iconButton: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: '#17142B',
+    borderRadius: Radii.icon,
+    backgroundColor: ThemeTokens.surface,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
   },
-  searchBarContainer: {
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#17142B',
+    backgroundColor: ThemeTokens.surface,
     borderWidth: 1,
-    borderColor: '#2E2757',
-    borderRadius: 14,
+    borderColor: ThemeTokens.borderSubtle,
+    borderRadius: Radii.input,
     marginHorizontal: 20,
     marginBottom: 8,
     paddingHorizontal: 14,
     height: 44,
   },
-  searchTextInput: {
-    flex: 1,
-    color: '#F2EEFC',
-    fontSize: 14,
-  },
-  clearSearchBtn: {
-    padding: 4,
-  },
+  searchInput: { flex: 1, color: ThemeTokens.textPrimary, fontSize: 14 },
   monthSelector: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: 8,
   },
-  chevronButton: {
-    padding: 8,
-  },
+  chevron: { padding: 10 },
   monthText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F2EEFC',
+    color: ThemeTokens.textPrimary,
     marginHorizontal: 16,
   },
-  // Un ScrollView crece y se encoge por defecto: sin esto se reparte el alto con la lista de abajo
-  filterChipsScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  filterChipsRow: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    gap: 8,
-    paddingBottom: 16,
-  },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  chipActive: {
-    backgroundColor: '#7C3AED',
-  },
-  chipInactive: {
-    backgroundColor: '#17142B',
-    borderWidth: 1,
-    borderColor: '#2E2757',
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  chipTextActive: {
-    color: '#FFFFFF',
-  },
-  chipTextInactive: {
-    color: '#B4A9E0',
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 100,
-  },
-  dateGroup: {
-    marginBottom: 20,
-  },
-  dateHeader: {
+  filters: { paddingHorizontal: 20, paddingBottom: 14 },
+  listContent: { paddingHorizontal: 20, paddingBottom: 100 },
+  errorText: { fontSize: 13, color: ThemeTokens.textPrimary },
+  totals: { fontSize: 13, color: ThemeTokens.textSecondary, marginBottom: 14 },
+  group: { marginBottom: 20 },
+  dayLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7FBD',
+    color: ThemeTokens.textTertiary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 10,
   },
-  dateCardContainer: {
-    backgroundColor: '#17142B',
-    borderRadius: 20,
+  card: {
+    backgroundColor: ThemeTokens.surface,
+    borderRadius: Radii.card,
     borderWidth: 1,
-    borderColor: '#2E2757',
+    borderColor: ThemeTokens.borderSubtle,
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
-  txItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  txItemDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#241F42',
-  },
-  txDetails: {
-    flex: 1,
-  },
-  txTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#F2EEFC',
-  },
-  txSubtitle: {
-    fontSize: 12,
-    color: '#8A7FBD',
-    marginTop: 2,
-  },
-  txAmountContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  txAmount: {
-    fontSize: 15.5,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  emptyContainer: {
-    paddingTop: 60,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#F2EEFC',
-    marginBottom: 6,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#8A7FBD',
-    textAlign: 'center',
-    paddingHorizontal: 30,
-    lineHeight: 18,
-  },
+  empty: { paddingTop: 60, alignItems: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', color: ThemeTokens.textPrimary, marginBottom: 6 },
+  emptyText: { fontSize: 13, color: ThemeTokens.textTertiary, textAlign: 'center' },
   fab: {
     position: 'absolute',
     right: 20,
@@ -525,11 +356,11 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#7C3AED',
+    backgroundColor: ThemeTokens.brandFill,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 8,
-    shadowColor: '#7C3AED',
+    shadowColor: ThemeTokens.brandFill,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.6,
     shadowRadius: 12,

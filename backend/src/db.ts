@@ -44,6 +44,24 @@ export async function withClient<T>(
   }
 }
 
+export type Run = (text: string, params?: any[]) => Promise<QueryResult<any>>;
+
+// Todo lo que haga el callback debe pasar por `run`: el pool tiene una sola conexion y usar
+// query() aqui dentro la esperaria para siempre.
+export async function withTransaction<T>(callback: (run: Run) => Promise<T>): Promise<T> {
+  return withClient(async (client) => {
+    await client.query("BEGIN");
+    try {
+      const result = await callback((text, params) => client.query(text, params));
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    }
+  });
+}
+
 export async function query<R extends QueryResultRow = any>(
   text: string,
   params?: any[],

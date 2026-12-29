@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,13 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { SymbolView, SymbolViewProps } from 'expo-symbols';
+import { DeleteAccountSheet, NameSheet, PasswordSheet } from '@/components/profile/AccountSheets';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { userApi, getApiErrorMessage } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
+import { getReviewNotices, needsAttention } from '@/services/reviewNotices';
 import { User } from '@/types';
 
 export default function ProfileScreen() {
@@ -21,6 +23,14 @@ export default function ProfileScreen() {
   const { logout } = useAuth();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sheet, setSheet] = useState<'name' | 'password' | 'delete' | null>(null);
+  const [toReview, setToReview] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      getReviewNotices().then((notices) => setToReview(notices.filter(needsAttention).length));
+    }, [])
+  );
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -85,60 +95,63 @@ export default function ProfileScreen() {
               </View>
               <Text style={styles.userName}>{user?.name || 'Usuario'}</Text>
               <Text style={styles.userEmail}>{user?.email || 'Sin correo'}</Text>
+              {user && (
+                <Pressable onPress={() => setSheet('name')} hitSlop={8}>
+                  <Text style={styles.editLink}>Editar nombre</Text>
+                </Pressable>
+              )}
             </View>
 
             {/* Seccion de Ajustes y Permisos */}
             <View style={styles.section}>
               <Text style={styles.sectionHeader}>SISTEMA Y PERMISOS</Text>
 
-              <Pressable
-                style={styles.menuItem}
+              <MenuItem
+                title="Permisos de notificaciones"
+                subtitle="Para registrar tus pagos solos"
+                icon={{ ios: 'lock.shield', android: 'security', web: 'security' }}
                 onPress={() => router.push('/permissions' as any)}
-              >
-                <View style={styles.menuIconContainer}>
-                  <SymbolView
-                    name={{ ios: 'lock.shield', android: 'security', web: 'security' }}
-                    size={20}
-                    tintColor={ThemeTokens.incomeText}
-                  />
-                </View>
-                <View style={styles.menuDetails}>
-                  <Text style={styles.menuTitle}>Permisos de Notificaciones</Text>
-                  <Text style={styles.menuSubtitle}>Configuración de Google Wallet y NFC</Text>
-                </View>
-                <SymbolView
-                  name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
-                  size={16}
-                  tintColor={ThemeTokens.textTertiary}
-                />
-              </Pressable>
-
-              <Pressable
-                style={styles.menuItem}
+              />
+              <MenuItem
+                title="Recordatorios"
+                subtitle="Avisos antes de que venza un pago"
+                icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}
+                onPress={() => router.push('/reminders' as any)}
+              />
+              <MenuItem
+                title="Depurador de notificaciones"
+                subtitle="Ver historial de eventos en segundo plano"
+                icon={{ ios: 'hammer.fill', android: 'build', web: 'build' }}
                 onPress={() => router.push('/(tabs)/debug-notifications' as any)}
-              >
-                <View style={styles.menuIconContainer}>
-                  <SymbolView
-                    name={{ ios: 'hammer.fill', android: 'build', web: 'build' }}
-                    size={20}
-                    tintColor={ThemeTokens.brandText}
-                  />
-                </View>
-                <View style={styles.menuDetails}>
-                  <Text style={styles.menuTitle}>Depurador de Notificaciones</Text>
-                  <Text style={styles.menuSubtitle}>Ver historial de eventos en segundo plano</Text>
-                </View>
-                <SymbolView
-                  name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
-                  size={16}
-                  tintColor={ThemeTokens.textTertiary}
-                />
-              </Pressable>
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionHeader}>PAGOS AUTOMÁTICOS</Text>
+              <MenuItem
+                title="Avisos por revisar"
+                subtitle={toReview > 0 ? `${toReview} sin revisar` : 'Los que no se registraron solos'}
+                icon={{ ios: 'tray.fill', android: 'inbox', web: 'inbox' }}
+                onPress={() => router.push('/review-notices' as any)}
+              />
+              <MenuItem
+                title="Limpiar movimientos"
+                subtitle="Conceptos largos y promociones ya guardadas"
+                icon={{ ios: 'wand.and.stars', android: 'cleaning_services', web: 'cleaning_services' }}
+                onPress={() => router.push('/cleanup' as any)}
+              />
             </View>
 
             {/* Acciones de Sesion */}
             <View style={styles.section}>
               <Text style={styles.sectionHeader}>CUENTA</Text>
+
+              <MenuItem
+                title="Cambiar contraseña"
+                subtitle="Cierra la sesión en tus otros dispositivos"
+                icon={{ ios: 'key.fill', android: 'key', web: 'key' }}
+                onPress={() => setSheet('password')}
+              />
 
               <Pressable style={styles.logoutButton} onPress={handleLogout}>
                 <SymbolView
@@ -148,11 +161,57 @@ export default function ProfileScreen() {
                 />
                 <Text style={styles.logoutButtonText}>Cerrar Sesión</Text>
               </Pressable>
+
+              <Pressable style={styles.deleteLink} onPress={() => setSheet('delete')}>
+                <Text style={styles.deleteLinkText}>Eliminar mi cuenta</Text>
+              </Pressable>
             </View>
           </>
         )}
       </ScrollView>
+
+      {sheet === 'name' && user && (
+        <NameSheet
+          user={user}
+          onClose={() => setSheet(null)}
+          onSaved={(saved) => {
+            setUser(saved);
+            setSheet(null);
+          }}
+        />
+      )}
+      {sheet === 'password' && <PasswordSheet onClose={() => setSheet(null)} />}
+      {sheet === 'delete' && <DeleteAccountSheet onClose={() => setSheet(null)} />}
     </SafeAreaView>
+  );
+}
+
+function MenuItem({
+  title,
+  subtitle,
+  icon,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  icon: SymbolViewProps['name'];
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={styles.menuItem} onPress={onPress}>
+      <View style={styles.menuIconContainer}>
+        <SymbolView name={icon} size={20} tintColor={ThemeTokens.brandText} />
+      </View>
+      <View style={styles.menuDetails}>
+        <Text style={styles.menuTitle}>{title}</Text>
+        <Text style={styles.menuSubtitle}>{subtitle}</Text>
+      </View>
+      <SymbolView
+        name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
+        size={16}
+        tintColor={ThemeTokens.textTertiary}
+      />
+    </Pressable>
   );
 }
 
@@ -220,6 +279,21 @@ const styles = StyleSheet.create({
   userEmail: {
     fontSize: 14,
     color: ThemeTokens.textSecondary,
+  },
+  editLink: {
+    marginTop: 12,
+    fontSize: 14,
+    fontWeight: '600',
+    color: ThemeTokens.brandText,
+  },
+  deleteLink: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  deleteLinkText: {
+    fontSize: 14,
+    color: ThemeTokens.textTertiary,
+    textDecorationLine: 'underline',
   },
   section: {
     marginBottom: 24,

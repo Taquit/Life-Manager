@@ -9,7 +9,21 @@ Context reference for agents, subagents and developers working in the **Life-Man
 **Life-Manager** is a full-stack personal finance app: expenses and income, debit and credit cards (cut-off and payment days), categories with optional monthly budgets, recurring services/bills to pay, and monthly reports.
 
 ### Key Differentiating Feature: automatic capture
-The Android app listens to payment notifications (Google Pay / banking apps) through `react-native-android-notification-listener`, parses the amount and merchant (`frontend/src/services/notiProcesor.ts`), deduplicates them (`notiDeduplicator.ts`) and posts them to the backend. Requests that fail offline are queued and retried (`offlineQueue.ts`). Automatic transactions are stored with `is_auto = true` and an `origin` such as `automático_google_pay`; manual ones use `origin = manual`.
+The Android app listens to payment notifications through `react-native-android-notification-listener` (`frontend/index.js`). Only the exact packages in `notiParser.ts` are accepted; a title that merely mentions a bank is not enough.
+
+* `notiParser.ts` (pure, tested) decides what a notification is. **A transaction is created only when the text says an operation already happened.** An amount is not enough: promotions have one too. Promotions and doubtful texts go to `reviewNotices.ts` (kept on the phone, screen `review-notices`), never to the backend on their own.
+* `notiDeduplicator.ts` drops repeats. The 2-minute same amount & type window (client and server) is a product decision: do not change it.
+* `offlineQueue.ts` sends one by one and keeps what could not be sent. The local notice says "registrado" only after the server confirms.
+* Automatic transactions have `is_auto = true`, an `origin` such as `automático_bbva` and the full notification in `original_text`. Editing one never makes it manual.
+* `cleanupPlan.ts` proposes fixes for automatics saved before `original_text` existed; the user confirms each one (screen `cleanup`).
+
+### Business rules worth knowing
+* `pago_tarjeta` is neither income nor expense: purchases were already counted one by one.
+* A service is paid per period (`service_payments`); its state is computed, `"Service".state` is legacy. `frequency_months` goes from 1 to 12.
+* Credit card debt (`backend/src/lib/cardStatements.ts`) needs a starting point: the opening balance or a statement figure. Without one, `statement` is null.
+* Budget alerts fire once per category, month and threshold (80 and 100 %).
+* Dates are grouped in the phone's time zone, sent as `X-Timezone`.
+* Reminders (`reminderPlan.ts` pure, `reminders.ts`) are local notifications rebuilt on open and after each change. They never show amounts.
 
 ---
 
@@ -40,11 +54,13 @@ Life-Manager/
 ├── backend/
 │   ├── sst.config.ts           # Secrets, API Gateway and Lambda
 │   ├── migrations/             # Manual SQL migrations (run in the Supabase SQL editor)
+│   ├── test/                   # API and rule tests against a local PostgreSQL
 │   └── src/
 │       ├── index.ts            # Hono app, route mounting, /health and /summary
 │       ├── db.ts               # pg pool, table discovery and idempotent schema setup
 │       ├── sessions.ts         # Refresh token issue / rotation / revocation
 │       ├── mailer.ts           # SMTP mail sending
+│       ├── lib/                # Business rules: dates, service schedule, card statements, merchants, budget
 │       ├── middleware/auth.ts  # JWT access token sign / verify
 │       ├── routes/             # user, passwordReset, transactions, cards, categories, services
 │       └── types/              # DTOs
@@ -52,12 +68,13 @@ Life-Manager/
 │   ├── AGENTS.md               # Expo version notes for agents
 │   ├── index.js                # Entry point + headless notification listener
 │   └── src/
-│       ├── app/                # Screens: (auth), (tabs), profile, permissions
+│       ├── app/                # Screens: (auth), (tabs), profile, permissions, reminders, review-notices, cleanup
 │       ├── components/
 │       ├── constants/theme.ts  # Design tokens
 │       ├── context/            # AuthContext
-│       ├── services/           # api, storage, notiProcesor, notiDeduplicator, offlineQueue
-│       └── types/
+│       ├── services/           # api, storage, notification capture, reminders, CSV export
+│       ├── types/
+│       └── utils/              # Dates (local days), money, CSV, service texts
 ├── AGENTS.MD                   # Multi-agent protocol & boundaries
 ├── AGENT_CONTEXT.md            # This file
 └── README.md                   # Project intro and setup
@@ -77,29 +94,37 @@ All routes are served by the Hono app in `backend/src/index.ts`. Plural aliases 
 * `POST /user/forgot-password` — Emails a 6-digit code (`{ email }`). Same response whether or not the account exists.
 * `POST /user/reset-password` — `{ email, code, password }`. Bumps `users.token_version`, closing every open session.
 * `GET /user` (also `/user/me`, `/user/profile`) — Current profile.
-* `PUT /user` — Update profile / change password (also revokes other sessions).
-* `DELETE /user` — Delete account.
+* `PUT /user` — `{ name }`, or `{ password, currentPassword }` (revokes other sessions and returns a new one). The email cannot be changed.
+* `DELETE /user` — `{ password, confirm: "ELIMINAR" }`. Five wrong passwords block both for 15 minutes.
 
 ### Transactions (`/transactions`)
-* `GET /transactions` — List with filters (date range, type, category).
-* `GET /transactions/summary` — Monthly summary (also `GET /summary`).
+* `GET /transactions` — Filters `type`, `categoryId` (`none`), `cardId`, `month`, `from`/`to`, `q`, `legacyAuto`. Pages with `limit` (≤ 200) and `cursor`; returns `nextCursor` and, on the first page, `totals`.
+* `GET /transactions/summary?month=` — Monthly summary (also `GET /summary`).
+* `GET /transactions/compare?month=&with=` — Two months; the current one compares the same days.
 * `GET /transactions/:id`
-* `POST /transactions` — Manual transaction.
+* `POST /transactions` — Manual transaction (`installments`, `sourceCardId`; the date cannot be in the future).
 * `POST /transactions/auto` — Automatic transaction from a parsed notification (deduplicated).
-* `POST /transactions/google-pay` — Google Pay transaction matched by card last 4 digits (deduplicated).
-* `PUT /transactions/:id`, `DELETE /transactions/:id`
+* `POST /transactions/cleanup` — `{ items: [{ id, note, merchant, type }] }`, confirmed fixes for old automatics.
+* `POST /transactions/:id/apply-category` — Uses its category for every transaction of the same merchant.
+* `POST /transactions/:id/duplicate` — `{ same }`, answers "is it the same payment?".
+* `PUT /transactions/:id` (returns `similarCount`), `DELETE /transactions/:id`
+
+Creating or updating an expense may return `budgetAlert`.
 
 ### Cards (`/card`)
 * `GET /card`, `GET /card/:id`, `GET /card/by_l4` (match by last 4 digits)
 * `POST /card`, `PUT /card/:id`, `DELETE /card/:id`
+* `PUT /card/:id/statement` — `{ amount }`, corrects the last cut with the bank's figure.
 
 ### Categories (`/category`)
 * `GET /category`, `POST /category`, `PUT /category/:id`, `DELETE /category/:id`
 
 ### Services / bills (`/service`)
-* `GET /service`, `GET /service/:id`, `POST /service`
-* `PUT /service/:id/pay` — Mark as paid (registers the expense).
-* `PUT /service/:id`, `DELETE /service/:id`
+* `GET /service?state=`, `GET /service/:id`, `POST /service`, `PUT /service/:id`, `DELETE /service/:id`
+* `GET /service/:id/matches?amount=` — Expenses already registered that could be this payment.
+* `PUT /service/:id/pay` — `{ period, amount, transactionId }`. Creates the expense or links an existing one.
+* `DELETE /service/:id/pay?period=` — Undo. Deletes the expense only if the app created it.
+* `POST /service/:id/skip` — `{ period }`, settles it without an expense.
 
 ---
 
@@ -110,10 +135,15 @@ The live schema is defined in code: `backend/src/db.ts` creates/extends tables i
 * **users** — `id` uuid, `name`, `email` (unique), `password` (bcrypt hash), `token_version` int.
 * **refresh_tokens** — `id`, `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at`, `replaced_by`, `created_at`.
 * **password_resets** — `user_id` (PK), `code_hash`, `expires_at`, `attempts`, `sent_at`, `sent_count`, `window_start`.
-* **Card** — `id`, `user_id`, `alias`, `banco`, `type` (`debito` | `credito`), `last_4`, `color`, `linked_google` bool, `cut_day`, `pay_day`.
+* **Card** — `id`, `user_id`, `alias`, `banco`, `type` (`debito` | `credito`), `last_4`, `color`, `linked_google` bool, `cut_day`, `pay_day`, `needs_review`, `credit_limit`, `opening_balance`, `opening_date`.
 * **Category** — `id`, `user_id`, `name`, `type` (`gasto` | `ingreso`), `color`, `icon`, `budget` (monthly, optional).
-* **Transaction** — `id`, `user_id`, `category_id`, `card_id`, `type` (`gasto` | `ingreso`), `amount`, `date`, `title`, `note`, `origin` (`manual` | `automático_...`), `is_auto` bool.
-* **Service** — `id`, `user_id`, `category_id`, `name`, `amount`, `due_date`, `state` (`pendiente` | `pagado` | `vencido`), `pay_day`.
+* **Transaction** — `id`, `user_id`, `category_id`, `card_id`, `type` (`gasto` | `ingreso` | `pago_tarjeta`), `amount`, `date`, `title`, `note`, `origin` (`manual` | `automático_...`), `is_auto` bool, `merchant`, `merchant_key`, `original_text`, `installments`, `source_card_id`, `possible_duplicate_of`.
+* **Service** — `id`, `user_id`, `category_id`, `name`, `amount`, `due_date`, `pay_day`, `frequency_months`, `start_period`, `state` (legacy).
+* **service_payments** — `service_id` + `period` (unique), `status` (`pagado` | `omitido`), `amount`, `transaction_id`, `created_transaction`.
+* **merchant_categories** — Category remembered per user, `merchant_key` and `type`.
+* **budget_alerts** — Alerts already sent: user, category, `period`, `threshold`.
+* **card_statements** — `card_id` + `cut_date` (unique), `amount` from the bank statement.
+* **password_attempts** — Wrong current-password attempts per user.
 
 Deleting a category or card keeps its transactions/services with a null reference (`ON DELETE SET NULL`); deleting a user cascades to their data.
 

@@ -101,6 +101,8 @@ export function getCategoryMeta(name?: string | null, customColor?: string | nul
   } else if (lower.includes('freelance')) {
     color = customColor || ThemeTokens.categories.Freelance || '#4D9EFF';
     icon = { ios: 'laptopcomputer', android: 'computer', web: 'laptop' };
+  } else if (lower.includes('tarjeta')) {
+    icon = { ios: 'creditcard.fill', android: 'credit_card', web: 'credit_card' };
   } else if (lower.includes('otro')) {
     color = customColor || ThemeTokens.categories.Otros || '#8B82B8';
     icon = { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' };
