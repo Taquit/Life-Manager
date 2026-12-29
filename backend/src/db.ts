@@ -243,21 +243,18 @@ export async function ensureSchemaConstraints(tables: Record<string, string>): P
             }
 
             if (needsRecreation) {
-              if (constraintToDrop) {
-                await query(`ALTER TABLE ${tableName} DROP CONSTRAINT IF EXISTS "${constraintToDrop}";`);
-              }
-              await query(`ALTER TABLE ${tableName} DROP CONSTRAINT IF EXISTS "${target.constraintName}";`);
-
+              // Nunca se borran filas aqui. NOT VALID conserva los registros existentes aunque su
+              // usuario no este en public.users, y exige la relacion solo a los registros nuevos.
+              // Las sentencias van en una sola llamada para que se apliquen todas o ninguna.
+              const dropExisting = constraintToDrop
+                ? `ALTER TABLE ${tableName} DROP CONSTRAINT IF EXISTS "${constraintToDrop}";`
+                : "";
               await query(`
-                DELETE FROM ${tableName}
-                WHERE user_id IS NOT NULL
-                  AND user_id NOT IN (SELECT id FROM public.users);
-              `).catch(() => {});
-
-              await query(`
+                ${dropExisting}
+                ALTER TABLE ${tableName} DROP CONSTRAINT IF EXISTS "${target.constraintName}";
                 ALTER TABLE ${tableName}
                 ADD CONSTRAINT "${target.constraintName}"
-                FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+                FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE NOT VALID;
               `);
             }
           } catch (err: any) {
