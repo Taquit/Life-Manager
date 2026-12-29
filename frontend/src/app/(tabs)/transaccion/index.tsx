@@ -223,6 +223,7 @@ export default function MovimientosScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.filterChipsScroll}
         contentContainerStyle={styles.filterChipsRow}
       >
         {filterChips.map((chip) => {
@@ -410,7 +411,13 @@ const styles = StyleSheet.create({
     color: '#F2EEFC',
     marginHorizontal: 16,
   },
+  // Un ScrollView crece y se encoge por defecto: sin esto se reparte el alto con la lista de abajo
+  filterChipsScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   filterChipsRow: {
+    alignItems: 'center',
     paddingHorizontal: 20,
     gap: 8,
     paddingBottom: 16,
@@ -419,6 +426,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   chipActive: {
     backgroundColor: '#7C3AED',
@@ -433,7 +442,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   chipTextActive: {
-    color: '#0D0B1A',
+    color: '#FFFFFF',
   },
   chipTextInactive: {
     color: '#B4A9E0',
