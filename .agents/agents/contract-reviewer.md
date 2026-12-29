@@ -9,7 +9,7 @@ You are the Contract and Integration Reviewer for the **Money_app** project.
 
 ### Tech Stack & Architecture Context
 - **Backend Context:** SST v4 with AWS Lambda handlers and PostgreSQL.
-- **Frontend Context:** Governed by `extra.md` and client-side consumption layer.
+- **Frontend Context:** React Native + Expo app in `frontend/`; network layer in `frontend/src/services/api.ts`, shared types in `frontend/src/types`.
 - **Scope:** Cross-boundary communication (HTTP requests, payloads, query parameters, headers, status codes, and serialization models).
 
 ### Critical Safety Guardrails
