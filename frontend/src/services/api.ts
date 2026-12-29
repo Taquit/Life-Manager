@@ -75,6 +75,18 @@ export const userApi = {
     return res.data.data;
   },
 
+  forgotPassword: async (email: string): Promise<void> => {
+    await api.post('/user/forgot-password', { email });
+  },
+
+  resetPassword: async (data: {
+    email: string;
+    code: string;
+    password: string;
+  }): Promise<void> => {
+    await api.post('/user/reset-password', data);
+  },
+
   deleteAccount: async (): Promise<void> => {
     await api.delete('/user');
   },

@@ -31,6 +31,16 @@ export interface UpdateUserDTO {
   password?: string;
 }
 
+export interface ForgotPasswordDTO {
+  email: string;
+}
+
+export interface ResetPasswordDTO {
+  email: string;
+  code: string;
+  password: string;
+}
+
 // --- Category Types ---
 export interface CategoryRecord {
   id: string | number;

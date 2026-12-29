@@ -91,6 +91,27 @@ export async function ensureUserTable(): Promise<void> {
   userTableEnsured = true;
 }
 
+let passwordResetTableEnsured = false;
+
+export async function ensurePasswordResetTable(): Promise<void> {
+  if (passwordResetTableEnsured) return;
+  await ensureUserTable();
+  await query(`
+    CREATE TABLE IF NOT EXISTS public.password_resets (
+      user_id uuid PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+      code_hash text NOT NULL,
+      expires_at timestamptz NOT NULL,
+      attempts integer NOT NULL DEFAULT 0,
+      sent_at timestamptz NOT NULL DEFAULT now(),
+      sent_count integer NOT NULL DEFAULT 1,
+      window_start timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+  // Supabase expone el esquema public por su API REST; sin politicas, RLS la deja cerrada ahi
+  await query(`ALTER TABLE public.password_resets ENABLE ROW LEVEL SECURITY;`);
+  passwordResetTableEnsured = true;
+}
+
 export async function ensureSchemaConstraints(tables: Record<string, string>): Promise<void> {
   if (schemaConstraintsEnsured) return;
   if (!schemaConstraintsPromise) {

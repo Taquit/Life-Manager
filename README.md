@@ -32,6 +32,10 @@ Arquitectura *Serverless* (sin servidor) alojada en AWS y gestionada con **SST (
 ```bash
 cd backend
 npm install
+# Cuenta de Gmail que envia los codigos de recuperacion de contraseña
+# (SMTP_PASSWORD es una contraseña de aplicacion, no la de la cuenta)
+npx sst secret set SMTP_USER tu_cuenta@gmail.com
+npx sst secret set SMTP_PASSWORD
 # Para ejecutar en desarrollo con SST
 npx sst dev
 ```
