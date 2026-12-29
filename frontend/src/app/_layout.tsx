@@ -1,11 +1,13 @@
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme, AppState } from 'react-native';
+import { useColorScheme, AppState, Platform } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { flushOfflineQueue } from '@/services/offlineQueue';
+import { syncReminders } from '@/services/reminders';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,29 +32,47 @@ function RootLayoutNav() {
     }
   }, [token, segments, isLoading]);
 
-  // Vaciado de cola offline al regresar a primer plano
+  // Al entrar y al volver a la app: enviar lo pendiente y poner al dia los recordatorios
   useEffect(() => {
+    if (!token) return;
+    const sync = async () => {
+      await flushOfflineQueue();
+      await syncReminders();
+    };
+    sync();
     const handleAppStateChange = (nextAppState: any) => {
-      if (nextAppState === 'active') {
-        flushOfflineQueue().catch((err) => {
-          console.error('Error sincronizando cola offline:', err);
-        });
-      }
+      if (nextAppState === 'active') sync();
     };
 
     const subscription = AppState.addEventListener('change', handleAppStateChange);
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [token]);
 
   return (
     <>
       <AnimatedSplashOverlay />
       {/* Slot cargará (auth)/_layout.tsx o (tabs)/_layout.tsx automáticamente dependiendo de la URL */}
       <Slot />
+      {token && Platform.OS !== 'web' && <ReminderLinks />}
     </>
   );
+}
+
+// Tocar un recordatorio abre el servicio o la tarjeta
+function ReminderLinks() {
+  const router = useRouter();
+  const response = Notifications.useLastNotificationResponse();
+  const url = response?.notification.request.content.data?.url;
+
+  useEffect(() => {
+    if (typeof url !== 'string') return;
+    router.push(url as any);
+    Notifications.clearLastNotificationResponse();
+  }, [url]);
+
+  return null;
 }
 
 export default function RootLayout() {

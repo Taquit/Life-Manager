@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storage } from '@/services/storage';
+import { cancelReminders } from '@/services/reminders';
 import api, {
   setSessionExpiredHandler,
   saveSession,
@@ -45,6 +46,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSessionExpiredHandler(() => setToken(null));
     return () => setSessionExpiredHandler(null);
   }, []);
+
+  // Sin sesion no deben quedar recordatorios de esa cuenta en el telefono
+  useEffect(() => {
+    if (!isLoading && !token) cancelReminders();
+  }, [token, isLoading]);
 
   const login = async (newToken: string, refreshToken?: string) => {
     try {

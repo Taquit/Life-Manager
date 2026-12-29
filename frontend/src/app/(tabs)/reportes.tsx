@@ -11,24 +11,31 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { CompareView } from '@/components/reports/CompareView';
+import { ExportSheet } from '@/components/reports/ExportSheet';
+import { Button, Chips, Notice } from '@/components/ui/Form';
 import { ThemeTokens, Radii } from '@/constants/theme';
-import { transactionsApi } from '@/services/api';
+import { getApiErrorMessage, transactionsApi } from '@/services/api';
 import { MonthlySummary } from '@/types';
+import { addMonths, localMonth, monthLabel } from '@/utils/dates';
+import { formatMoney } from '@/utils/format';
 
 export default function ReportesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState(() =>
-    new Date().toISOString().substring(0, 7)
-  );
+  const [selectedMonth, setSelectedMonth] = useState(localMonth);
+  const [view, setView] = useState<'resumen' | 'comparar'>('resumen');
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadSummary = async () => {
     try {
       const data = await transactionsApi.getSummary(selectedMonth);
       setSummary(data);
+      setError(null);
     } catch (err) {
-      console.error('Error cargando reporte:', err);
+      setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -47,10 +54,8 @@ export default function ReportesScreen() {
   };
 
   const changeMonth = (direction: -1 | 1) => {
-    const [year, month] = selectedMonth.split('-').map(Number);
-    const date = new Date(year, month - 1 + direction, 1);
-    const newMonthStr = date.toISOString().substring(0, 7);
-    setSelectedMonth(newMonthStr);
+    setLoading(true);
+    setSelectedMonth(addMonths(selectedMonth, direction));
   };
 
   const netBalance = summary?.netBalance ?? 0;
@@ -61,7 +66,10 @@ export default function ReportesScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Reportes Financieros</Text>
+        <Text style={styles.headerTitle}>Reportes</Text>
+        <Pressable onPress={() => setExporting(true)} hitSlop={8}>
+          <Text style={styles.exportLink}>Exportar</Text>
+        </Pressable>
       </View>
 
       {/* Month Navigator */}
@@ -73,7 +81,7 @@ export default function ReportesScreen() {
             tintColor={ThemeTokens.textPrimary}
           />
         </Pressable>
-        <Text style={styles.monthText}>{selectedMonth}</Text>
+        <Text style={styles.monthText}>{monthLabel(selectedMonth)}</Text>
         <Pressable style={styles.monthNavButton} onPress={() => changeMonth(1)}>
           <SymbolView
             name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
@@ -93,7 +101,24 @@ export default function ReportesScreen() {
           />
         }
       >
-        {loading && !refreshing ? (
+        <Chips
+          options={[
+            { value: 'resumen', label: 'Resumen' },
+            { value: 'comparar', label: 'Comparar meses' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {view === 'comparar' ? (
+          <View>
+            <CompareView month={selectedMonth} />
+          </View>
+        ) : error ? (
+          <Notice tone="error">
+            <Text style={styles.catName}>{error}</Text>
+            <Button title="Reintentar" kind="secondary" onPress={loadSummary} style={{ marginTop: 12 }} />
+          </Notice>
+        ) : loading && !refreshing ? (
           <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
         ) : (
           <>
@@ -109,7 +134,7 @@ export default function ReportesScreen() {
                   },
                 ]}
               >
-                ${netBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                {formatMoney(netBalance)}
               </Text>
             </View>
 
@@ -121,13 +146,13 @@ export default function ReportesScreen() {
                 <View style={styles.comparisonCol}>
                   <Text style={styles.comparisonLabel}>Ingresos</Text>
                   <Text style={[styles.comparisonAmount, { color: ThemeTokens.incomeText }]}>
-                    ${totalIncome.toFixed(2)}
+                    {formatMoney(totalIncome)}
                   </Text>
                 </View>
                 <View style={styles.comparisonCol}>
                   <Text style={styles.comparisonLabel}>Gastos</Text>
                   <Text style={[styles.comparisonAmount, { color: ThemeTokens.expenseText }]}>
-                    ${totalExpense.toFixed(2)}
+                    {formatMoney(totalExpense)}
                   </Text>
                 </View>
               </View>
@@ -216,7 +241,7 @@ export default function ReportesScreen() {
                               </View>
                             )}
                             <Text style={styles.catAmount}>
-                              ${item.totalAmount.toFixed(2)}
+                              {formatMoney(item.totalAmount)}
                             </Text>
                           </View>
                         </View>
@@ -224,7 +249,7 @@ export default function ReportesScreen() {
                         <View style={styles.budgetSubHeader}>
                           <Text style={styles.budgetDetailText}>
                             {hasBudget
-                              ? `Presupuesto: $${(item.budget as number).toFixed(2)} (${budgetRatio.toFixed(0)}%)`
+                              ? `Presupuesto: ${formatMoney(item.budget as number)} (${budgetRatio.toFixed(0)}%)`
                               : `Porcentaje del gasto: ${item.percentage}%`}
                           </Text>
                         </View>
@@ -249,6 +274,7 @@ export default function ReportesScreen() {
           </>
         )}
       </ScrollView>
+      {exporting && <ExportSheet month={selectedMonth} onClose={() => setExporting(false)} />}
     </SafeAreaView>
   );
 }
@@ -258,7 +284,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: ThemeTokens.background,
   },
+  exportLink: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: ThemeTokens.brandText,
+  },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 10,

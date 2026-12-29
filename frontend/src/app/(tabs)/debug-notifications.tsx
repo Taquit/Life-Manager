@@ -17,11 +17,28 @@ import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { transactionsApi, getApiErrorMessage } from '@/services/api';
 import {
+  bankOf,
   parseNotification,
-  isGooglePayNotification,
   NotificationData,
   ParsedNotification,
-} from '@/services/notiProcesor';
+} from '@/services/notiParser';
+import { AutoTransactionDTO } from '@/types';
+
+const isGooglePayNotification = (data: NotificationData) => bankOf(data) === 'Google Pay';
+
+const toTransaction = (parsed: ParsedNotification): AutoTransactionDTO => ({
+  amount: parsed.amount!,
+  type: parsed.type,
+  cardLast4: parsed.cardLast4,
+  bankName: parsed.bankName,
+  merchant: parsed.merchant,
+  note: parsed.note,
+  originalText: parsed.originalText,
+  date: new Date().toISOString(),
+  origin: parsed.origin,
+  isTransfer: parsed.isTransfer,
+  isRefund: parsed.isRefund,
+});
 
 export default function DebugNotificationsScreen() {
   const router = useRouter();
@@ -35,7 +52,7 @@ export default function DebugNotificationsScreen() {
 
   // Estados del simulador
   const [simTitle, setSimTitle] = useState('Google Pay');
-  const [simText, setSimText] = useState('Compra de $150.00 con tarjeta terminada en 1234');
+  const [simText, setSimText] = useState('MX$150.00 with Santander ••1234');
   const [simApp, setSimApp] = useState('com.google.android.apps.walletnfcrel');
   const [simulatingSend, setSimulatingSend] = useState(false);
   const [simResult, setSimResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -96,10 +113,10 @@ export default function DebugNotificationsScreen() {
 
   // Envio de prueba desde el simulador
   const handleSimTestSend = async () => {
-    if (simParsed.status !== 'ready' || !simParsed.amount || !simParsed.cardLast4) {
+    if (simParsed.status !== 'ready' || !simParsed.amount) {
       Alert.alert(
         'Datos incompletos',
-        `No se puede procesar: ${simParsed.statusText}. Verifica que el texto incluya monto ($XX) y ultimos 4 digitos de tarjeta.`
+        `No se registraria: ${simParsed.statusText}.`
       );
       return;
     }
@@ -108,17 +125,11 @@ export default function DebugNotificationsScreen() {
     setSimResult(null);
 
     try {
-      const createdTx = await transactionsApi.createGooglePay({
-        amount: simParsed.amount,
-        cardLast4: simParsed.cardLast4,
-        merchant: simParsed.merchant,
-        note: simParsed.note,
-        date: new Date().toISOString(),
-      });
+      const { data: createdTx } = await transactionsApi.createAuto(toTransaction(simParsed));
 
       setSimResult({
         success: true,
-        message: `Transaccion creada con exito (ID: ${createdTx.id || 'ok'}). Gasto registrado: $${simParsed.amount}.`,
+        message: `Transaccion creada con exito (ID: ${createdTx.id || 'ok'}). Monto: $${simParsed.amount}.`,
       });
     } catch (err: any) {
       const errMsg = getApiErrorMessage(err);
@@ -134,23 +145,17 @@ export default function DebugNotificationsScreen() {
   // Envio de prueba para un elemento de la lista
   const handleItemTestSend = async (item: NotificationData, index: number) => {
     const parsed = parseNotification(item);
-    if (parsed.status !== 'ready' || !parsed.amount || !parsed.cardLast4) {
+    if (parsed.status !== 'ready' || !parsed.amount) {
       Alert.alert(
         'Notificacion no procesable',
-        `No se puede enviar: ${parsed.statusText}. Falta el monto o los ultimos 4 digitos de la tarjeta.`
+        `No se puede enviar: ${parsed.statusText}.`
       );
       return;
     }
 
     setTestingItemIndex(index);
     try {
-      const createdTx = await transactionsApi.createGooglePay({
-        amount: parsed.amount,
-        cardLast4: parsed.cardLast4,
-        merchant: parsed.merchant,
-        note: parsed.note,
-        date: new Date().toISOString(),
-      });
+      const { data: createdTx } = await transactionsApi.createAuto(toTransaction(parsed));
 
       setItemTestResults((prev) => ({
         ...prev,
@@ -185,7 +190,8 @@ export default function DebugNotificationsScreen() {
         return { text: ThemeTokens.incomeText, bg: 'rgba(15, 174, 124, 0.2)' };
       case 'missing_amount':
         return { text: ThemeTokens.expenseText, bg: 'rgba(255, 92, 122, 0.2)' };
-      case 'missing_card':
+      case 'promotion':
+      case 'doubtful':
         return { text: ThemeTokens.pendingText, bg: 'rgba(255, 201, 77, 0.2)' };
     }
   };
@@ -256,7 +262,7 @@ export default function DebugNotificationsScreen() {
                 tintColor={ThemeTokens.brandFill}
                 style={{ marginRight: 8 }}
               />
-              <Text style={styles.sectionTitle}>Simulador de Google Wallet</Text>
+              <Text style={styles.sectionTitle}>Simulador de notificaciones</Text>
             </View>
             <Text style={styles.sectionSubtitle}>
               Prueba como se extraen los datos de una notificacion y enviala al backend sin esperar un cobro real.
@@ -267,27 +273,27 @@ export default function DebugNotificationsScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetsRow}>
               <Pressable
                 style={styles.presetChip}
-                onPress={() => applyPreset('Google Pay', 'Pago de $150.00 con Santander termina en 1234')}
+                onPress={() => applyPreset('Google Pay', 'MX$150.00 with Santander ••1234')}
               >
-                <Text style={styles.presetChipText}>Preset: $150 termina 1234</Text>
+                <Text style={styles.presetChipText}>Wallet: compra</Text>
               </Pressable>
               <Pressable
                 style={styles.presetChip}
-                onPress={() => applyPreset('OXXO', 'Compra de $45.50 •••• 5678 aprobada')}
+                onPress={() => applyPreset('BBVA', 'Tienes un cargo a tu cuenta *5678 de $45.50')}
               >
-                <Text style={styles.presetChipText}>Preset: $45.50 •••• 5678</Text>
+                <Text style={styles.presetChipText}>Banco: cargo</Text>
               </Pressable>
               <Pressable
                 style={styles.presetChip}
-                onPress={() => applyPreset('Walmart', 'Cargo por $1,250.00 tarjeta 9012')}
+                onPress={() => applyPreset('Tu límite puede ser de $19,900', 'Estás a tiempo de estrenar tu aumento. Confirma desde tu app')}
               >
-                <Text style={styles.presetChipText}>Preset: $1,250 tarjeta 9012</Text>
+                <Text style={styles.presetChipText}>Promoción</Text>
               </Pressable>
               <Pressable
                 style={styles.presetChip}
                 onPress={() => applyPreset('Aviso Banco', 'Transferencia recibida con exito')}
               >
-                <Text style={styles.presetChipText}>Preset: Sin monto/tarjeta</Text>
+                <Text style={styles.presetChipText}>Sin monto</Text>
               </Pressable>
             </ScrollView>
 
@@ -372,7 +378,7 @@ export default function DebugNotificationsScreen() {
 
               <View style={styles.parsedItemRow}>
                 <Text style={styles.parsedItemLabel}>Comercio / Merchant:</Text>
-                <Text style={styles.parsedItemValue}>{simParsed.merchant}</Text>
+                <Text style={styles.parsedItemValue}>{simParsed.merchant ?? 'No detectado'}</Text>
               </View>
 
               <View style={styles.parsedItemRow}>
@@ -554,7 +560,7 @@ export default function DebugNotificationsScreen() {
 
                       <View style={styles.parsedGridColFull}>
                         <Text style={styles.gridLabel}>Comercio:</Text>
-                        <Text style={styles.gridValue}>{parsed.merchant}</Text>
+                        <Text style={styles.gridValue}>{parsed.merchant ?? 'No detectado'}</Text>
                       </View>
 
                       <View style={styles.parsedGridColFull}>
