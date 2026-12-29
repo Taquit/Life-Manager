@@ -5,6 +5,8 @@ import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { ThemeTokens } from '@/constants/theme';
+
 const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
 const DURATION = 600;
 
@@ -33,7 +35,7 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />;
+  const image = <Image style={styles.splashLogo} source={require('@/assets/images/logo.png')} />;
 
   return animate ? (
     <Animated.View
@@ -138,9 +140,14 @@ const styles = StyleSheet.create({
     height: 128,
     position: 'absolute',
   },
+  // Mismo tamaño y fondo que la pantalla de carga nativa (app.json)
+  splashLogo: {
+    width: 120,
+    height: 120,
+  },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#208AEF',
+    backgroundColor: ThemeTokens.background,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

@@ -134,7 +134,7 @@ export default function PermissionsScreen() {
             <Text style={styles.summarySubtitle}>
               {allGranted
                 ? 'El sistema esta listo para detectar pagos con Google Wallet y avisarte.'
-                : 'Concede los permisos para que tus compras se anadan solas a Money_app.'}
+                : 'Concede los permisos para que tus compras se anadan solas a Life-Manager.'}
             </Text>
           </View>
         </View>
@@ -166,7 +166,7 @@ export default function PermissionsScreen() {
           </View>
 
           <Text style={styles.cardDescription}>
-            Permite a Money_app escuchar en segundo plano los mensajes generados por Google Wallet
+            Permite a Life-Manager escuchar en segundo plano los mensajes generados por Google Wallet
             y pagos NFC. Con esto, cada compra se detecta inmediatamente sin necesidad de escribirla
             a mano.
           </Text>
@@ -257,7 +257,7 @@ export default function PermissionsScreen() {
             style={{ marginRight: 10, marginTop: 2 }}
           />
           <Text style={styles.privacyText}>
-            Garantia de privacidad: Money_app solo procesa las notificaciones provenientes de Google
+            Garantia de privacidad: Life-Manager solo procesa las notificaciones provenientes de Google
             Wallet y aplicaciones bancarias asociadas. Ningun mensaje personal ni otra notificacion
             es leida ni almacenada.
           </Text>

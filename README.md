@@ -1,4 +1,4 @@
-# Gestor de Dinero (Life-Manager)
+# Life-Manager
 
 Aplicación full-stack para finanzas personales: gastos e ingresos, tarjetas de débito y crédito, categorías con presupuesto, servicios por pagar y reportes mensuales. En Android registra sola los pagos leyendo las notificaciones de Google Pay y de las apps del banco.
 

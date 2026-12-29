@@ -1,6 +1,6 @@
-# AGENTS.md — Money_app Multi-Agent Protocol
+# AGENTS.md — Life-Manager Multi-Agent Protocol
 
-This document governs the workflow, roles, permissions, and directory boundaries for autonomous and semi-autonomous subagents operating in the **Money_app** repository via `agy`.
+This document governs the workflow, roles, permissions, and directory boundaries for autonomous and semi-autonomous subagents operating in the **Life-Manager** repository via `agy`.
 
 ---
 

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
+import { BrandMark } from '@/components/BrandMark';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { CharacterImages } from '@/constants/images';
 import { useAuth } from '@/context/AuthContext';
@@ -65,7 +66,7 @@ export default function Login() {
             style={styles.brandImage}
             resizeMode="contain"
           />
-          <Text style={styles.eyebrow}>MONEY_APP</Text>
+          <BrandMark />
           <Text style={styles.title}>Bienvenido de nuevo</Text>
           <Text style={styles.subtitle}>Inicia sesión para gestionar tus finanzas</Text>
         </View>
@@ -150,14 +151,6 @@ const styles = StyleSheet.create({
     height: 72,
     alignSelf: 'center',
     marginBottom: 16,
-  },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: ThemeTokens.brandText,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
   },
   title: {
     fontSize: 28,

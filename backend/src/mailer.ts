@@ -39,7 +39,7 @@ export async function sendPasswordResetEmail(
   });
 
   await transport.sendMail({
-    from: { name: "Money App", address: user },
+    from: { name: "Life-Manager", address: user },
     to: { name: "", address: to },
     subject: "Código para recuperar tu contraseña",
     text:
