@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { transactionsApi, getApiErrorMessage } from '@/services/api';
 import {
@@ -223,393 +224,395 @@ export default function DebugNotificationsScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Atajo a Permisos */}
-        <Pressable
-          style={styles.permissionsBanner}
-          onPress={() => router.push('/permissions' as any)}
-        >
-          <View style={styles.permissionsBannerLeft}>
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Atajo a Permisos */}
+          <Pressable
+            style={styles.permissionsBanner}
+            onPress={() => router.push('/permissions' as any)}
+          >
+            <View style={styles.permissionsBannerLeft}>
+              <SymbolView
+                name={{ ios: 'lock.shield', android: 'security', web: 'security' }}
+                size={18}
+                tintColor={ThemeTokens.brandText}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={styles.permissionsBannerText}>Verificar permisos de escucha del sistema</Text>
+            </View>
             <SymbolView
-              name={{ ios: 'lock.shield', android: 'security', web: 'security' }}
-              size={18}
+              name={{ ios: 'chevron.forward', android: 'arrow_forward', web: 'arrow_forward' }}
+              size={14}
               tintColor={ThemeTokens.brandText}
-              style={{ marginRight: 8 }}
             />
-            <Text style={styles.permissionsBannerText}>Verificar permisos de escucha del sistema</Text>
-          </View>
-          <SymbolView
-            name={{ ios: 'chevron.forward', android: 'arrow_forward', web: 'arrow_forward' }}
-            size={14}
-            tintColor={ThemeTokens.brandText}
-          />
-        </Pressable>
+          </Pressable>
 
-        {/* SECCION 1: Simulador de Notificaciones */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <SymbolView
-              name={{ ios: 'play.laptopcomputer', android: 'science', web: 'science' }}
-              size={20}
-              tintColor={ThemeTokens.brandFill}
-              style={{ marginRight: 8 }}
-            />
-            <Text style={styles.sectionTitle}>Simulador de Google Wallet</Text>
-          </View>
-          <Text style={styles.sectionSubtitle}>
-            Prueba como se extraen los datos de una notificacion y enviala al backend sin esperar un cobro real.
-          </Text>
-
-          {/* Presets */}
-          <Text style={styles.fieldLabel}>Casos de prueba predefinidos:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetsRow}>
-            <Pressable
-              style={styles.presetChip}
-              onPress={() => applyPreset('Google Pay', 'Pago de $150.00 con Santander termina en 1234')}
-            >
-              <Text style={styles.presetChipText}>Preset: $150 termina 1234</Text>
-            </Pressable>
-            <Pressable
-              style={styles.presetChip}
-              onPress={() => applyPreset('OXXO', 'Compra de $45.50 •••• 5678 aprobada')}
-            >
-              <Text style={styles.presetChipText}>Preset: $45.50 •••• 5678</Text>
-            </Pressable>
-            <Pressable
-              style={styles.presetChip}
-              onPress={() => applyPreset('Walmart', 'Cargo por $1,250.00 tarjeta 9012')}
-            >
-              <Text style={styles.presetChipText}>Preset: $1,250 tarjeta 9012</Text>
-            </Pressable>
-            <Pressable
-              style={styles.presetChip}
-              onPress={() => applyPreset('Aviso Banco', 'Transferencia recibida con exito')}
-            >
-              <Text style={styles.presetChipText}>Preset: Sin monto/tarjeta</Text>
-            </Pressable>
-          </ScrollView>
-
-          {/* Formulario del simulador */}
-          <Text style={styles.fieldLabel}>Titulo / Comercio detectado:</Text>
-          <TextInput
-            style={styles.input}
-            value={simTitle}
-            onChangeText={setSimTitle}
-            placeholder="Ej. Google Pay o Walmart"
-            placeholderTextColor={ThemeTokens.placeholder}
-          />
-
-          <Text style={styles.fieldLabel}>Texto de la notificacion:</Text>
-          <TextInput
-            style={[styles.input, { minHeight: 60 }]}
-            value={simText}
-            onChangeText={setSimText}
-            placeholder="Ej. Compra de $150.00 con tarjeta terminada en 1234"
-            placeholderTextColor={ThemeTokens.placeholder}
-            multiline
-          />
-
-          <Text style={styles.fieldLabel}>Paquete emisor de la aplicacion:</Text>
-          <TextInput
-            style={styles.input}
-            value={simApp}
-            onChangeText={setSimApp}
-            placeholder="com.google.android.apps.walletnfcrel"
-            placeholderTextColor={ThemeTokens.placeholder}
-            autoCapitalize="none"
-          />
-
-          {/* Vista previa de parseo en tiempo real */}
-          <View style={styles.parsedPreviewCard}>
-            <View style={styles.parsedPreviewHeader}>
-              <Text style={styles.parsedPreviewTitle}>Analisis de Parseo en Tiempo Real</Text>
-              <View
-                style={[
-                  styles.statusPill,
-                  { backgroundColor: getStatusColor(simParsed.status).bg },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusPillText,
-                    { color: getStatusColor(simParsed.status).text },
-                  ]}
-                >
-                  {simParsed.statusText}
-                </Text>
-              </View>
+          {/* SECCION 1: Simulador de Notificaciones */}
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionHeaderRow}>
+              <SymbolView
+                name={{ ios: 'play.laptopcomputer', android: 'science', web: 'science' }}
+                size={20}
+                tintColor={ThemeTokens.brandFill}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={styles.sectionTitle}>Simulador de Google Wallet</Text>
             </View>
-
-            <View style={styles.parsedItemRow}>
-              <Text style={styles.parsedItemLabel}>Monto detectado:</Text>
-              <Text
-                style={[
-                  styles.parsedItemValue,
-                  simParsed.amount
-                    ? { color: ThemeTokens.incomeText, fontWeight: '700' }
-                    : { color: ThemeTokens.expenseText },
-                ]}
-              >
-                {simParsed.amount ? `$${simParsed.amount.toFixed(2)}` : 'No detectado'}
-              </Text>
-            </View>
-
-            <View style={styles.parsedItemRow}>
-              <Text style={styles.parsedItemLabel}>Ultimos 4 digitos:</Text>
-              <Text
-                style={[
-                  styles.parsedItemValue,
-                  simParsed.cardLast4
-                    ? { color: ThemeTokens.brandSoftText, fontWeight: '700' }
-                    : { color: ThemeTokens.expenseText },
-                ]}
-              >
-                {simParsed.cardLast4 ? `•••• ${simParsed.cardLast4}` : 'No detectado'}
-              </Text>
-            </View>
-
-            <View style={styles.parsedItemRow}>
-              <Text style={styles.parsedItemLabel}>Comercio / Merchant:</Text>
-              <Text style={styles.parsedItemValue}>{simParsed.merchant}</Text>
-            </View>
-
-            <View style={styles.parsedItemRow}>
-              <Text style={styles.parsedItemLabel}>Nota generada:</Text>
-              <Text style={styles.parsedItemValue} numberOfLines={2}>
-                {simParsed.note}
-              </Text>
-            </View>
-
-            {/* Boton de envio de prueba */}
-            <Pressable
-              style={[
-                styles.testButton,
-                simParsed.status !== 'ready' && styles.testButtonDisabled,
-                simulatingSend && { opacity: 0.7 },
-              ]}
-              onPress={handleSimTestSend}
-              disabled={simulatingSend || simParsed.status !== 'ready'}
-            >
-              {simulatingSend ? (
-                <ActivityIndicator color="#0D0B1A" />
-              ) : (
-                <>
-                  <SymbolView
-                    name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }}
-                    size={16}
-                    tintColor="#0D0B1A"
-                  />
-                  <Text style={styles.testButtonText}>Probar envio al backend</Text>
-                </>
-              )}
-            </Pressable>
-
-            {/* Resultado del simulador */}
-            {simResult && (
-              <View
-                style={[
-                  styles.resultBanner,
-                  simResult.success ? styles.resultBannerSuccess : styles.resultBannerError,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.resultBannerText,
-                    simResult.success ? styles.resultBannerTextSuccess : styles.resultBannerTextError,
-                  ]}
-                >
-                  {simResult.message}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* SECCION 2: Historial de Notificaciones Capturadas */}
-        <View style={styles.sectionHeaderBetween}>
-          <Text style={styles.sectionHeaderTitle}>
-            Historial de Notificaciones ({displayedNotifications.length})
-          </Text>
-          <View style={styles.filterToggle}>
-            <Pressable
-              style={[
-                styles.filterToggleBtn,
-                filterMode === 'google_pay' && styles.filterToggleBtnActive,
-              ]}
-              onPress={() => setFilterMode('google_pay')}
-            >
-              <Text
-                style={[
-                  styles.filterToggleText,
-                  filterMode === 'google_pay' && styles.filterToggleTextActive,
-                ]}
-              >
-                Wallet ({capturedNotifications.filter((n) => isGooglePayNotification(n)).length})
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.filterToggleBtn,
-                filterMode === 'all' && styles.filterToggleBtnActive,
-              ]}
-              onPress={() => setFilterMode('all')}
-            >
-              <Text
-                style={[
-                  styles.filterToggleText,
-                  filterMode === 'all' && styles.filterToggleTextActive,
-                ]}
-              >
-                Todas ({capturedNotifications.length})
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {displayedNotifications.length === 0 ? (
-          <View style={styles.emptyHistoryCard}>
-            <SymbolView
-              name={{ ios: 'tray', android: 'inbox', web: 'inbox' }}
-              size={36}
-              tintColor={ThemeTokens.textTertiary}
-              style={{ marginBottom: 12 }}
-            />
-            <Text style={styles.emptyHistoryTitle}>Sin notificaciones registradas</Text>
-            <Text style={styles.emptyHistorySubtitle}>
-              {filterMode === 'google_pay'
-                ? 'No se han detectado notificaciones de Google Wallet en segundo plano. Usa el simulador de arriba para probar.'
-                : 'El almacenamiento local de notificaciones esta vacio.'}
+            <Text style={styles.sectionSubtitle}>
+              Prueba como se extraen los datos de una notificacion y enviala al backend sin esperar un cobro real.
             </Text>
-          </View>
-        ) : (
-          displayedNotifications.map((notif, index) => {
-            const parsed = parseNotification(notif);
-            const statusStyle = getStatusColor(parsed.status);
-            const isTesting = testingItemIndex === index;
-            const testResult = itemTestResults[index];
-            const timestampFormatted = notif.time
-              ? new Date(Number(notif.time)).toLocaleTimeString()
-              : 'Reciente';
 
-            return (
-              <View key={index} style={styles.historyCard}>
-                {/* Informacion cruda */}
-                <View style={styles.rawHeader}>
-                  <View style={styles.appBadge}>
-                    <Text style={styles.appBadgeText} numberOfLines={1}>
-                      {notif.app || 'desconocido'}
-                    </Text>
-                  </View>
-                  <Text style={styles.timestampText}>{timestampFormatted}</Text>
-                </View>
+            {/* Presets */}
+            <Text style={styles.fieldLabel}>Casos de prueba predefinidos:</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetsRow}>
+              <Pressable
+                style={styles.presetChip}
+                onPress={() => applyPreset('Google Pay', 'Pago de $150.00 con Santander termina en 1234')}
+              >
+                <Text style={styles.presetChipText}>Preset: $150 termina 1234</Text>
+              </Pressable>
+              <Pressable
+                style={styles.presetChip}
+                onPress={() => applyPreset('OXXO', 'Compra de $45.50 •••• 5678 aprobada')}
+              >
+                <Text style={styles.presetChipText}>Preset: $45.50 •••• 5678</Text>
+              </Pressable>
+              <Pressable
+                style={styles.presetChip}
+                onPress={() => applyPreset('Walmart', 'Cargo por $1,250.00 tarjeta 9012')}
+              >
+                <Text style={styles.presetChipText}>Preset: $1,250 tarjeta 9012</Text>
+              </Pressable>
+              <Pressable
+                style={styles.presetChip}
+                onPress={() => applyPreset('Aviso Banco', 'Transferencia recibida con exito')}
+              >
+                <Text style={styles.presetChipText}>Preset: Sin monto/tarjeta</Text>
+              </Pressable>
+            </ScrollView>
 
-                <View style={styles.rawContentBox}>
-                  <Text style={styles.rawTitleText}>
-                    {notif.title ? `Titulo: ${notif.title}` : 'Sin titulo'}
-                  </Text>
-                  <Text style={styles.rawBodyText}>{`Texto: ${notif.text}`}</Text>
-                </View>
+            {/* Formulario del simulador */}
+            <Text style={styles.fieldLabel}>Titulo / Comercio detectado:</Text>
+            <TextInput
+              style={styles.input}
+              value={simTitle}
+              onChangeText={setSimTitle}
+              placeholder="Ej. Google Pay o Walmart"
+              placeholderTextColor={ThemeTokens.placeholder}
+            />
 
-                {/* Informacion parseada */}
-                <View style={styles.parsedCardSection}>
-                  <View style={styles.parsedHeaderRow}>
-                    <Text style={styles.parsedSectionTitle}>Datos Parseados para Backend</Text>
-                    <View style={[styles.statusPill, { backgroundColor: statusStyle.bg }]}>
-                      <Text style={[styles.statusPillText, { color: statusStyle.text }]}>
-                        {parsed.statusText}
-                      </Text>
-                    </View>
-                  </View>
+            <Text style={styles.fieldLabel}>Texto de la notificacion:</Text>
+            <TextInput
+              style={[styles.input, { minHeight: 60 }]}
+              value={simText}
+              onChangeText={setSimText}
+              placeholder="Ej. Compra de $150.00 con tarjeta terminada en 1234"
+              placeholderTextColor={ThemeTokens.placeholder}
+              multiline
+            />
 
-                  <View style={styles.parsedGrid}>
-                    <View style={styles.parsedGridCol}>
-                      <Text style={styles.gridLabel}>Monto:</Text>
-                      <Text
-                        style={[
-                          styles.gridValue,
-                          parsed.amount
-                            ? { color: ThemeTokens.incomeText }
-                            : { color: ThemeTokens.expenseText },
-                        ]}
-                      >
-                        {parsed.amount ? `$${parsed.amount.toFixed(2)}` : 'Falta'}
-                      </Text>
-                    </View>
+            <Text style={styles.fieldLabel}>Paquete emisor de la aplicacion:</Text>
+            <TextInput
+              style={styles.input}
+              value={simApp}
+              onChangeText={setSimApp}
+              placeholder="com.google.android.apps.walletnfcrel"
+              placeholderTextColor={ThemeTokens.placeholder}
+              autoCapitalize="none"
+            />
 
-                    <View style={styles.parsedGridCol}>
-                      <Text style={styles.gridLabel}>Tarjeta:</Text>
-                      <Text
-                        style={[
-                          styles.gridValue,
-                          parsed.cardLast4
-                            ? { color: ThemeTokens.brandSoftText }
-                            : { color: ThemeTokens.expenseText },
-                        ]}
-                      >
-                        {parsed.cardLast4 ? `•••• ${parsed.cardLast4}` : 'Falta'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.parsedGridColFull}>
-                      <Text style={styles.gridLabel}>Comercio:</Text>
-                      <Text style={styles.gridValue}>{parsed.merchant}</Text>
-                    </View>
-
-                    <View style={styles.parsedGridColFull}>
-                      <Text style={styles.gridLabel}>Nota generada:</Text>
-                      <Text style={styles.gridValueSmall}>{parsed.note}</Text>
-                    </View>
-                  </View>
-
-                  {/* Accion de prueba para este elemento */}
-                  <Pressable
+            {/* Vista previa de parseo en tiempo real */}
+            <View style={styles.parsedPreviewCard}>
+              <View style={styles.parsedPreviewHeader}>
+                <Text style={styles.parsedPreviewTitle}>Analisis de Parseo en Tiempo Real</Text>
+                <View
+                  style={[
+                    styles.statusPill,
+                    { backgroundColor: getStatusColor(simParsed.status).bg },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.testItemButton,
-                      parsed.status !== 'ready' && styles.testButtonDisabled,
-                      isTesting && { opacity: 0.7 },
+                      styles.statusPillText,
+                      { color: getStatusColor(simParsed.status).text },
                     ]}
-                    onPress={() => handleItemTestSend(notif, index)}
-                    disabled={isTesting || parsed.status !== 'ready'}
                   >
-                    {isTesting ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <SymbolView
-                          name={{ ios: 'paperplane', android: 'send', web: 'send' }}
-                          size={14}
-                          tintColor="#FFFFFF"
-                        />
-                        <Text style={styles.testItemButtonText}>Probar envio al backend</Text>
-                      </>
-                    )}
-                  </Pressable>
-
-                  {testResult && (
-                    <View
-                      style={[
-                        styles.resultBanner,
-                        testResult.success ? styles.resultBannerSuccess : styles.resultBannerError,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.resultBannerText,
-                          testResult.success
-                            ? styles.resultBannerTextSuccess
-                            : styles.resultBannerTextError,
-                        ]}
-                      >
-                        {testResult.message}
-                      </Text>
-                    </View>
-                  )}
+                    {simParsed.statusText}
+                  </Text>
                 </View>
               </View>
-            );
-          })
-        )}
-      </ScrollView>
+
+              <View style={styles.parsedItemRow}>
+                <Text style={styles.parsedItemLabel}>Monto detectado:</Text>
+                <Text
+                  style={[
+                    styles.parsedItemValue,
+                    simParsed.amount
+                      ? { color: ThemeTokens.incomeText, fontWeight: '700' }
+                      : { color: ThemeTokens.expenseText },
+                  ]}
+                >
+                  {simParsed.amount ? `$${simParsed.amount.toFixed(2)}` : 'No detectado'}
+                </Text>
+              </View>
+
+              <View style={styles.parsedItemRow}>
+                <Text style={styles.parsedItemLabel}>Ultimos 4 digitos:</Text>
+                <Text
+                  style={[
+                    styles.parsedItemValue,
+                    simParsed.cardLast4
+                      ? { color: ThemeTokens.brandSoftText, fontWeight: '700' }
+                      : { color: ThemeTokens.expenseText },
+                  ]}
+                >
+                  {simParsed.cardLast4 ? `•••• ${simParsed.cardLast4}` : 'No detectado'}
+                </Text>
+              </View>
+
+              <View style={styles.parsedItemRow}>
+                <Text style={styles.parsedItemLabel}>Comercio / Merchant:</Text>
+                <Text style={styles.parsedItemValue}>{simParsed.merchant}</Text>
+              </View>
+
+              <View style={styles.parsedItemRow}>
+                <Text style={styles.parsedItemLabel}>Nota generada:</Text>
+                <Text style={styles.parsedItemValue} numberOfLines={2}>
+                  {simParsed.note}
+                </Text>
+              </View>
+
+              {/* Boton de envio de prueba */}
+              <Pressable
+                style={[
+                  styles.testButton,
+                  simParsed.status !== 'ready' && styles.testButtonDisabled,
+                  simulatingSend && { opacity: 0.7 },
+                ]}
+                onPress={handleSimTestSend}
+                disabled={simulatingSend || simParsed.status !== 'ready'}
+              >
+                {simulatingSend ? (
+                  <ActivityIndicator color="#0D0B1A" />
+                ) : (
+                  <>
+                    <SymbolView
+                      name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }}
+                      size={16}
+                      tintColor="#0D0B1A"
+                    />
+                    <Text style={styles.testButtonText}>Probar envio al backend</Text>
+                  </>
+                )}
+              </Pressable>
+
+              {/* Resultado del simulador */}
+              {simResult && (
+                <View
+                  style={[
+                    styles.resultBanner,
+                    simResult.success ? styles.resultBannerSuccess : styles.resultBannerError,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.resultBannerText,
+                      simResult.success ? styles.resultBannerTextSuccess : styles.resultBannerTextError,
+                    ]}
+                  >
+                    {simResult.message}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          {/* SECCION 2: Historial de Notificaciones Capturadas */}
+          <View style={styles.sectionHeaderBetween}>
+            <Text style={styles.sectionHeaderTitle}>
+              Historial de Notificaciones ({displayedNotifications.length})
+            </Text>
+            <View style={styles.filterToggle}>
+              <Pressable
+                style={[
+                  styles.filterToggleBtn,
+                  filterMode === 'google_pay' && styles.filterToggleBtnActive,
+                ]}
+                onPress={() => setFilterMode('google_pay')}
+              >
+                <Text
+                  style={[
+                    styles.filterToggleText,
+                    filterMode === 'google_pay' && styles.filterToggleTextActive,
+                  ]}
+                >
+                  Wallet ({capturedNotifications.filter((n) => isGooglePayNotification(n)).length})
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.filterToggleBtn,
+                  filterMode === 'all' && styles.filterToggleBtnActive,
+                ]}
+                onPress={() => setFilterMode('all')}
+              >
+                <Text
+                  style={[
+                    styles.filterToggleText,
+                    filterMode === 'all' && styles.filterToggleTextActive,
+                  ]}
+                >
+                  Todas ({capturedNotifications.length})
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {displayedNotifications.length === 0 ? (
+            <View style={styles.emptyHistoryCard}>
+              <SymbolView
+                name={{ ios: 'tray', android: 'inbox', web: 'inbox' }}
+                size={36}
+                tintColor={ThemeTokens.textTertiary}
+                style={{ marginBottom: 12 }}
+              />
+              <Text style={styles.emptyHistoryTitle}>Sin notificaciones registradas</Text>
+              <Text style={styles.emptyHistorySubtitle}>
+                {filterMode === 'google_pay'
+                  ? 'No se han detectado notificaciones de Google Wallet en segundo plano. Usa el simulador de arriba para probar.'
+                  : 'El almacenamiento local de notificaciones esta vacio.'}
+              </Text>
+            </View>
+          ) : (
+            displayedNotifications.map((notif, index) => {
+              const parsed = parseNotification(notif);
+              const statusStyle = getStatusColor(parsed.status);
+              const isTesting = testingItemIndex === index;
+              const testResult = itemTestResults[index];
+              const timestampFormatted = notif.time
+                ? new Date(Number(notif.time)).toLocaleTimeString()
+                : 'Reciente';
+
+              return (
+                <View key={index} style={styles.historyCard}>
+                  {/* Informacion cruda */}
+                  <View style={styles.rawHeader}>
+                    <View style={styles.appBadge}>
+                      <Text style={styles.appBadgeText} numberOfLines={1}>
+                        {notif.app || 'desconocido'}
+                      </Text>
+                    </View>
+                    <Text style={styles.timestampText}>{timestampFormatted}</Text>
+                  </View>
+
+                  <View style={styles.rawContentBox}>
+                    <Text style={styles.rawTitleText}>
+                      {notif.title ? `Titulo: ${notif.title}` : 'Sin titulo'}
+                    </Text>
+                    <Text style={styles.rawBodyText}>{`Texto: ${notif.text}`}</Text>
+                  </View>
+
+                  {/* Informacion parseada */}
+                  <View style={styles.parsedCardSection}>
+                    <View style={styles.parsedHeaderRow}>
+                      <Text style={styles.parsedSectionTitle}>Datos Parseados para Backend</Text>
+                      <View style={[styles.statusPill, { backgroundColor: statusStyle.bg }]}>
+                        <Text style={[styles.statusPillText, { color: statusStyle.text }]}>
+                          {parsed.statusText}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.parsedGrid}>
+                      <View style={styles.parsedGridCol}>
+                        <Text style={styles.gridLabel}>Monto:</Text>
+                        <Text
+                          style={[
+                            styles.gridValue,
+                            parsed.amount
+                              ? { color: ThemeTokens.incomeText }
+                              : { color: ThemeTokens.expenseText },
+                          ]}
+                        >
+                          {parsed.amount ? `$${parsed.amount.toFixed(2)}` : 'Falta'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.parsedGridCol}>
+                        <Text style={styles.gridLabel}>Tarjeta:</Text>
+                        <Text
+                          style={[
+                            styles.gridValue,
+                            parsed.cardLast4
+                              ? { color: ThemeTokens.brandSoftText }
+                              : { color: ThemeTokens.expenseText },
+                          ]}
+                        >
+                          {parsed.cardLast4 ? `•••• ${parsed.cardLast4}` : 'Falta'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.parsedGridColFull}>
+                        <Text style={styles.gridLabel}>Comercio:</Text>
+                        <Text style={styles.gridValue}>{parsed.merchant}</Text>
+                      </View>
+
+                      <View style={styles.parsedGridColFull}>
+                        <Text style={styles.gridLabel}>Nota generada:</Text>
+                        <Text style={styles.gridValueSmall}>{parsed.note}</Text>
+                      </View>
+                    </View>
+
+                    {/* Accion de prueba para este elemento */}
+                    <Pressable
+                      style={[
+                        styles.testItemButton,
+                        parsed.status !== 'ready' && styles.testButtonDisabled,
+                        isTesting && { opacity: 0.7 },
+                      ]}
+                      onPress={() => handleItemTestSend(notif, index)}
+                      disabled={isTesting || parsed.status !== 'ready'}
+                    >
+                      {isTesting ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <>
+                          <SymbolView
+                            name={{ ios: 'paperplane', android: 'send', web: 'send' }}
+                            size={14}
+                            tintColor="#FFFFFF"
+                          />
+                          <Text style={styles.testItemButtonText}>Probar envio al backend</Text>
+                        </>
+                      )}
+                    </Pressable>
+
+                    {testResult && (
+                      <View
+                        style={[
+                          styles.resultBanner,
+                          testResult.success ? styles.resultBannerSuccess : styles.resultBannerError,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.resultBannerText,
+                            testResult.success
+                              ? styles.resultBannerTextSuccess
+                              : styles.resultBannerTextError,
+                          ]}
+                        >
+                          {testResult.message}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </FormScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

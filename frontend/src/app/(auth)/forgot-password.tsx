@@ -4,15 +4,14 @@ import {
   Text,
   TextInput,
   Pressable,
-  ScrollView,
   StyleSheet,
   ActivityIndicator,
-  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { BrandMark } from '@/components/BrandMark';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { getApiErrorMessage, userApi } from '@/services/api';
 
@@ -122,8 +121,8 @@ export default function ForgotPassword() {
         </Pressable>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.container}>
           <View style={styles.brandContainer}>
             <BrandMark />
             <Text style={styles.title}>{COPY[step].title}</Text>
@@ -221,8 +220,8 @@ export default function ForgotPassword() {
               </Pressable>
             )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </FormScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
@@ -231,9 +230,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: ThemeTokens.background,
-  },
-  flex: {
-    flex: 1,
   },
   header: {
     paddingHorizontal: 20,
