@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { query, getTables } from "../db";
 import { authMiddleware } from "../middleware/auth";
+import { localDate, monthOf, requestTimezone } from "../lib/dates";
 import { CategoryDTO, CreateCategoryDTO, UpdateCategoryDTO, AppEnv } from "../types";
 
 export const categoryRoutes = new Hono<AppEnv>();
@@ -106,6 +107,17 @@ const updateCategoryHandler = async (c: any) => {
 
   try {
     const { categoryTable } = await getTables();
+    // Un presupuesto distinto reinicia los avisos de este mes
+    if (body.budget !== undefined) {
+      const month = monthOf(localDate(new Date(), requestTimezone(c)));
+      await query(
+        `DELETE FROM public.budget_alerts ba USING ${categoryTable} cat
+         WHERE cat.id = $1 AND cat.user_id = $2 AND ba.category_id = cat.id AND ba.user_id = $2
+           AND ba.period = $3::date AND cat.budget IS DISTINCT FROM $4::numeric`,
+        [id, userId, `${month}-01`, body.budget === null ? null : Number(body.budget)]
+      );
+    }
+
     const updateQuery = `
       UPDATE ${categoryTable}
       SET
