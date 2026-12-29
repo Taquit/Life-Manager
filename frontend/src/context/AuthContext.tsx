@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storage } from '@/services/storage';
+import { setSessionExpiredHandler } from '@/services/api';
 
 // 1. Definimos que informacion va a tener nuestro contexto de autenticacion
 type AuthContextType = {
@@ -32,6 +33,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     loadToken();
+  }, []);
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => setToken(null));
+    return () => setSessionExpiredHandler(null);
   }, []);
 
   const login = async (newToken: string) => {
