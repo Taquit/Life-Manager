@@ -146,8 +146,8 @@ export default function CleanupScreen() {
             contentContainerStyle={styles.content}
             ListHeaderComponent={
               <Text style={styles.intro}>
-                Son pagos automáticos guardados antes de esta versión. Nada cambia hasta que toques
-                Aplicar.
+                Son pagos automáticos guardados antes de esta versión. Nada cambia hasta que lo
+                confirmes con el botón de abajo.
               </Text>
             }
             renderItem={({ item: row }) => {

@@ -34,7 +34,7 @@ const creditSummary = ({ statement, cutDay, payDay }: Card): { main: string; det
   if (statement.due === 0) return { main: 'Nada por pagar', detail: next };
   return {
     main: `${statement.overdue ? 'Vencido' : 'Por pagar'}: ${formatMoney(statement.due)}`,
-    detail: `Antes del ${dayLabel(statement.payDate)} · ${next}`,
+    detail: `Antes del ${dayLabel(statement.payDate)}\n${next}`,
   };
 };
 
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   creditInfo: {
-    marginTop: 12,
+    marginBottom: 14,
     gap: 3,
   },
   creditDue: {

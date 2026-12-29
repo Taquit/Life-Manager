@@ -49,7 +49,9 @@ export default function MovimientosScreen() {
   // Solo vale la respuesta de la ultima busqueda, aunque una anterior tarde mas
   const requestId = useRef(0);
   const loadedCount = useRef(0);
-  loadedCount.current = page?.data.length ?? 0;
+  useEffect(() => {
+    loadedCount.current = page?.data.length ?? 0;
+  }, [page]);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 350);

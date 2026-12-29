@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/components/TransactionForm';
 import { Button, Notice, ScreenHeader } from '@/components/ui/Form';
 import { Radii, ThemeTokens } from '@/constants/theme';
+import { useCloseScreen } from '@/hooks/use-close-screen';
 import { getApiErrorMessage, transactionsApi } from '@/services/api';
 import { notifyBudget } from '@/services/notiProcesor';
 import { Transaction } from '@/types';
@@ -21,7 +22,7 @@ import { formatMoney } from '@/utils/format';
 
 export default function EditTransaccionPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const close = useCloseScreen('/(tabs)/transaccion');
   const { cards, categories } = useFormLists();
   const [tx, setTx] = useState<Transaction | null>(null);
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
@@ -71,19 +72,19 @@ export default function EditTransaccionPage() {
     run(async () => {
       const { data, similarCount, budgetAlert } = await transactionsApi.update(id, result.input);
       if (budgetAlert) notifyBudget(budgetAlert);
-      if (similarCount === 0) return router.back();
+      if (similarCount === 0) return close();
       Alert.alert(
         `¿Usar ${data.categoryName} para todos?`,
         `Los próximos pagos en ${data.merchant} ya tendrán esta categoría. Hay ${similarCount} ` +
           `${similarCount === 1 ? 'movimiento anterior' : 'movimientos anteriores'} con otra.`,
         [
-          { text: 'Dejarlos igual', style: 'cancel', onPress: () => router.back() },
+          { text: 'Dejarlos igual', style: 'cancel', onPress: () => close() },
           {
             text: 'Cambiar todos',
             onPress: () =>
               run(async () => {
                 await transactionsApi.applyCategory(id);
-                router.back();
+                close();
               }),
           },
         ],
@@ -101,7 +102,7 @@ export default function EditTransaccionPage() {
         onPress: () =>
           run(async () => {
             await transactionsApi.delete(id);
-            router.back();
+            close();
           }),
       },
     ]);
@@ -110,14 +111,14 @@ export default function EditTransaccionPage() {
     run(async () => {
       const keptId = await transactionsApi.resolveDuplicate(id, same);
       if (keptId === id) await load();
-      else router.back();
+      else close();
     });
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScreenHeader
         title="Editar movimiento"
-        onBack={() => router.back()}
+        onBack={close}
         right={
           <Pressable
             onPress={handleDelete}

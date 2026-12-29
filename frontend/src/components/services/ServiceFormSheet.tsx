@@ -79,19 +79,21 @@ export function ServiceFormSheet({
     run(() => (service ? servicesApi.update(service.id, data) : servicesApi.create(data)));
   };
 
-  const handleDelete = () =>
+  const handleDelete = () => {
+    if (!service) return;
     Alert.alert(
-      `¿Eliminar ${service!.name}?`,
+      `¿Eliminar ${service.name}?`,
       'Los gastos que ya registraste se conservan.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Eliminar',
           style: 'destructive',
-          onPress: () => run(() => servicesApi.delete(service!.id)),
+          onPress: () => run(() => servicesApi.delete(service.id)),
         },
       ]
     );
+  };
 
   return (
     <Sheet visible title={service ? 'Editar servicio' : 'Nuevo servicio'} onClose={onClose}>

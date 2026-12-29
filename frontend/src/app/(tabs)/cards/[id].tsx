@@ -1,19 +1,20 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CardDraft, cardDraftOf, CardForm, validateCard } from '@/components/cards/CardForm';
 import { CardStatementPanel } from '@/components/cards/CardStatementPanel';
 import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { Button, Notice, ScreenHeader } from '@/components/ui/Form';
 import { ThemeTokens } from '@/constants/theme';
+import { useCloseScreen } from '@/hooks/use-close-screen';
 import { cardsApi, getApiErrorMessage } from '@/services/api';
 import { syncReminders } from '@/services/reminders';
 import { Card } from '@/types';
 
 export default function EditCardPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const close = useCloseScreen('/(tabs)/cards');
   const [card, setCard] = useState<Card | null>(null);
   const [draft, setDraft] = useState<CardDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export default function EditCardPage() {
     // Recien marcada como credito: se queda para escribir cuanto debe
     const needsBalance = saved.type === 'credito' && saved.cutDay && saved.payDay && !saved.statement;
     if (needsBalance) setCard(saved);
-    else router.back();
+    else close();
   };
 
   const handleDelete = () =>
@@ -72,14 +73,14 @@ export default function EditCardPage() {
         text: 'Eliminar',
         style: 'destructive',
         onPress: async () => {
-          if (await run(() => cardsApi.delete(id))) router.back();
+          if (await run(() => cardsApi.delete(id))) close();
         },
       },
     ]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title={card?.alias || card?.banco || 'Tarjeta'} onBack={() => router.back()} />
+      <ScreenHeader title={card?.alias || card?.banco || 'Tarjeta'} onBack={close} />
       {error ? (
         <View style={styles.content}>
           <Notice tone="error">{error}</Notice>

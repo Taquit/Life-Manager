@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import {
   emptyDraft,
@@ -11,12 +11,13 @@ import {
 } from '@/components/TransactionForm';
 import { Button, ScreenHeader } from '@/components/ui/Form';
 import { ThemeTokens } from '@/constants/theme';
+import { useCloseScreen } from '@/hooks/use-close-screen';
 import { getApiErrorMessage, transactionsApi } from '@/services/api';
 import { notifyBudget } from '@/services/notiProcesor';
 import { TransactionType } from '@/types';
 
 export default function NuevaTransaccionScreen() {
-  const router = useRouter();
+  const close = useCloseScreen('/(tabs)/transaccion');
   // La pantalla de tarjetas abre esta con el pago ya elegido
   const params = useLocalSearchParams<{ type?: TransactionType; cardId?: string; amount?: string }>();
   const [draft, setDraft] = useState(() => ({
@@ -35,7 +36,7 @@ export default function NuevaTransaccionScreen() {
     try {
       const { budgetAlert } = await transactionsApi.create(result.input);
       if (budgetAlert) notifyBudget(budgetAlert);
-      router.back();
+      close();
     } catch (err) {
       Alert.alert('No se guardó', getApiErrorMessage(err));
     } finally {
@@ -45,7 +46,7 @@ export default function NuevaTransaccionScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title="Nuevo movimiento" onBack={() => router.back()} />
+      <ScreenHeader title="Nuevo movimiento" onBack={close} />
       <KeyboardAvoider>
         <FormScrollView contentContainerStyle={styles.content}>
           <Text style={styles.info}>
