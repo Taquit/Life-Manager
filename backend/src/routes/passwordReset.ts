@@ -136,7 +136,7 @@ passwordResetRoutes.post("/reset-password", async (c) => {
          WHERE user_id = $1 AND code_hash = $2
          RETURNING user_id
        )
-       UPDATE public.users u SET password = $3
+       UPDATE public.users u SET password = $3, token_version = u.token_version + 1
        FROM used WHERE u.id = used.user_id
        RETURNING u.id`,
       [row.user_id, row.code_hash, hashedPassword]

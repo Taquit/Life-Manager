@@ -29,6 +29,13 @@ export const getApiErrorMessage = (error: any): string => {
   );
 };
 
+let onSessionExpired: (() => void) | null = null;
+
+// AuthContext se registra aqui para volver al login cuando el servidor rechaza la sesion
+export const setSessionExpiredHandler = (handler: (() => void) | null) => {
+  onSessionExpired = handler;
+};
+
 api.interceptors.request.use(
   async (config) => {
     let token = null;
@@ -52,7 +59,12 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response && error.response.status === 401) {
       try {
-        await storage.deleteItem('userToken');
+        // Una respuesta tardia de la sesion anterior no debe cerrar una sesion nueva
+        const token = await storage.getItem('userToken');
+        if (token && error.config?.headers?.Authorization === `Bearer ${token}`) {
+          await storage.deleteItem('userToken');
+          onSessionExpired?.();
+        }
       } catch (_) {}
     }
     return Promise.reject(error);
@@ -72,6 +84,7 @@ export const userApi = {
     password?: string;
   }): Promise<User> => {
     const res = await api.put('/user', data);
+    if (res.data.token) await storage.setItem('userToken', res.data.token);
     return res.data.data;
   },
 

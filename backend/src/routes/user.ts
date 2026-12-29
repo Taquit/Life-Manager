@@ -1,10 +1,8 @@
 import { Hono } from "hono";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
-import { Resource } from "sst";
 import { query, getTables, ensureUserTable } from "../db";
-import { authMiddleware } from "../middleware/auth";
+import { authMiddleware, signSessionToken } from "../middleware/auth";
 import { UserDTO, RegisterUserDTO, LoginDTO, UpdateUserDTO, AppEnv } from "../types";
 
 export const userRoutes = new Hono<AppEnv>();
@@ -33,16 +31,7 @@ userRoutes.post("/login", async (c) => {
       return c.json({ error: "Invalid password" }, 401);
     }
 
-    const secret =
-      (Resource as any).JWT_SECRET?.value ||
-      process.env.JWT_SECRET ||
-      "";
-
-    const token = jwt.sign(
-      { user_id: user.id },
-      secret,
-      { expiresIn: "7d" }
-    );
+    const token = signSessionToken(user.id, user.token_version);
 
     const userDto: UserDTO = {
       id: user.id,
@@ -164,9 +153,10 @@ userRoutes.put("/", authMiddleware, async (c) => {
       SET
         name = COALESCE($1, name),
         email = COALESCE($2, email),
-        password = COALESCE($3, password)
+        password = COALESCE($3, password),
+        token_version = token_version + CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END
       WHERE id = $4
-      RETURNING id, name, email;
+      RETURNING id, name, email, token_version;
     `;
     const values = [name ?? null, email ?? null, hashedPassword, userId];
     const result = await query(updateQuery, values);
@@ -185,6 +175,8 @@ userRoutes.put("/", authMiddleware, async (c) => {
     return c.json({
       message: "Usuario actualizado correctamente",
       data: userDto,
+      // Cambiar la contrasena invalida el token actual: se entrega uno nuevo a este dispositivo
+      ...(hashedPassword ? { token: signSessionToken(row.id, row.token_version) } : {}),
     });
   } catch (err: any) {
     return c.json({ error: "Error actualizando usuario", details: err.message }, 500);

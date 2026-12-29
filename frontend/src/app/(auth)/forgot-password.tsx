@@ -41,7 +41,7 @@ export default function ForgotPassword() {
   const subtitle = {
     email: 'Te enviaremos un código de 6 dígitos a tu correo',
     code: `Si ${email.trim()} tiene una cuenta, recibirá un código que vence en 15 minutos`,
-    done: 'Ya puedes entrar con tu nueva contraseña',
+    done: 'Cerramos las sesiones abiertas. Entra con tu nueva contraseña',
   }[step];
 
   const run = async (action: () => Promise<void>) => {

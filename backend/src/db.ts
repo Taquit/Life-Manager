@@ -88,6 +88,10 @@ export async function ensureUserTable(): Promise<void> {
       CONSTRAINT users_pkey PRIMARY KEY (id)
     );
   `);
+  // Sube con cada cambio de contrasena para invalidar las sesiones anteriores
+  await query(
+    `ALTER TABLE public.users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;`
+  );
   userTableEnsured = true;
 }
 

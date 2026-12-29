@@ -71,7 +71,7 @@ Declared in `backend/sst.config.ts`:
 * `POST /user` — Register new user account.
 * `POST /user/login` — Authenticate user and return JWT.
 * `POST /user/forgot-password` — Email a 6-digit recovery code (`{ email }`). Same response whether or not the account exists.
-* `POST /user/reset-password` — Set a new password with the code (`{ email, code, password }`).
+* `POST /user/reset-password` — Set a new password with the code (`{ email, code, password }`). Revokes every open session (`users.token_version`).
 * `GET /user` — Retrieve current authenticated user profile.
 * `PUT /user` — Update user details.
 * `DELETE /user` — Delete user account.
