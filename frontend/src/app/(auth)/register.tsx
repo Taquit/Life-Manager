@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { BrandMark } from '@/components/BrandMark';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import api from '@/services/api';
 
@@ -73,84 +74,86 @@ export default function Register() {
         </Pressable>
       </View>
 
-      <View style={styles.container}>
-        <View style={styles.brandContainer}>
-          <BrandMark />
-          <Text style={styles.title}>Crea tu cuenta</Text>
-          <Text style={styles.subtitle}>Toma el control inteligente de tus finanzas personales</Text>
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Nombre completo</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Tu nombre"
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={name}
-              onChangeText={setName}
-            />
+      <KeyboardAvoider>
+        <FormScrollView contentContainerStyle={styles.container}>
+          <View style={styles.brandContainer}>
+            <BrandMark />
+            <Text style={styles.title}>Crea tu cuenta</Text>
+            <Text style={styles.subtitle}>Toma el control inteligente de tus finanzas personales</Text>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Correo electrónico</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="tu_correo@ejemplo.com"
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-            />
-          </View>
+          <View style={styles.form}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nombre completo</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Tu nombre"
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={name}
+                onChangeText={setName}
+              />
+            </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Contraseña</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="••••••••"
-              placeholderTextColor={ThemeTokens.placeholder}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Correo electrónico</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="tu_correo@ejemplo.com"
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+            </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Confirmar contraseña</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="••••••••"
-              placeholderTextColor={ThemeTokens.placeholder}
-              secureTextEntry
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-            />
-          </View>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Contraseña</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="••••••••"
+                placeholderTextColor={ThemeTokens.placeholder}
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+            </View>
 
-          <Pressable
-            style={[styles.primaryButton, loading && { opacity: 0.7 }]}
-            onPress={handleRegister}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#0D0B1A" />
-            ) : (
-              <Text style={styles.primaryButtonText}>Crear cuenta</Text>
-            )}
-          </Pressable>
-        </View>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Confirmar contraseña</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="••••••••"
+                placeholderTextColor={ThemeTokens.placeholder}
+                secureTextEntry
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+              />
+            </View>
 
-        <View style={styles.footerLinkContainer}>
-          <Text style={styles.footerText}>¿Ya tienes una cuenta? </Text>
-          <Link href="/login" asChild>
-            <Pressable>
-              <Text style={styles.linkHighlight}>Inicia sesión</Text>
+            <Pressable
+              style={[styles.primaryButton, loading && { opacity: 0.7 }]}
+              onPress={handleRegister}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#0D0B1A" />
+              ) : (
+                <Text style={styles.primaryButtonText}>Crear cuenta</Text>
+              )}
             </Pressable>
-          </Link>
-        </View>
-      </View>
+          </View>
+
+          <View style={styles.footerLinkContainer}>
+            <Text style={styles.footerText}>¿Ya tienes una cuenta? </Text>
+            <Link href="/login" asChild>
+              <Pressable>
+                <Text style={styles.linkHighlight}>Inicia sesión</Text>
+              </Pressable>
+            </Link>
+          </View>
+        </FormScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
@@ -173,9 +176,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   brandContainer: {
     marginBottom: 24,

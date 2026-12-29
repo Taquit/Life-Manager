@@ -5,13 +5,13 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
-  ScrollView,
   ActivityIndicator,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { FormScrollView, KeyboardAvoider } from '@/components/KeyboardForm';
 import { ThemeTokens, Radii } from '@/constants/theme';
 import { categoriesApi, getApiErrorMessage } from '@/services/api';
 import { Category } from '@/types';
@@ -147,63 +147,65 @@ export default function EditCategoriaPage() {
       {isLoading ? (
         <ActivityIndicator size="large" color={ThemeTokens.brandFill} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Nombre */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Nombre de la categoría</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Ej: Cafetería, Gimnasio..."
-              placeholderTextColor={ThemeTokens.placeholder}
-              value={itemData.name || ''}
-              onChangeText={(text) => setItemData({ ...itemData, name: text })}
-            />
-          </View>
-
-          {/* Presupuesto */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Presupuesto mensual ($)</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Ej: 3000.00 (opcional)"
-              placeholderTextColor={ThemeTokens.placeholder}
-              keyboardType="decimal-pad"
-              value={budgetStr}
-              onChangeText={setBudgetStr}
-            />
-          </View>
-
-          {/* Color */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.label}>Color representativo</Text>
-            <View style={styles.colorsGrid}>
-              {CATEGORY_COLORS.map((c) => (
-                <Pressable
-                  key={c}
-                  style={[
-                    styles.colorCircle,
-                    { backgroundColor: c },
-                    itemData.color === c && styles.colorCircleSelected,
-                  ]}
-                  onPress={() => setItemData({ ...itemData, color: c })}
-                />
-              ))}
+        <KeyboardAvoider>
+          <FormScrollView contentContainerStyle={styles.scrollContent}>
+            {/* Nombre */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Nombre de la categoría</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ej: Cafetería, Gimnasio..."
+                placeholderTextColor={ThemeTokens.placeholder}
+                value={itemData.name || ''}
+                onChangeText={(text) => setItemData({ ...itemData, name: text })}
+              />
             </View>
-          </View>
 
-          {/* Botón Guardar */}
-          <Pressable
-            style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
-            onPress={handleSave}
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <ActivityIndicator color="#F2EEFC" />
-            ) : (
-              <Text style={styles.saveButtonText}>Guardar Cambios</Text>
-            )}
-          </Pressable>
-        </ScrollView>
+            {/* Presupuesto */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Presupuesto mensual ($)</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ej: 3000.00 (opcional)"
+                placeholderTextColor={ThemeTokens.placeholder}
+                keyboardType="decimal-pad"
+                value={budgetStr}
+                onChangeText={setBudgetStr}
+              />
+            </View>
+
+            {/* Color */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.label}>Color representativo</Text>
+              <View style={styles.colorsGrid}>
+                {CATEGORY_COLORS.map((c) => (
+                  <Pressable
+                    key={c}
+                    style={[
+                      styles.colorCircle,
+                      { backgroundColor: c },
+                      itemData.color === c && styles.colorCircleSelected,
+                    ]}
+                    onPress={() => setItemData({ ...itemData, color: c })}
+                  />
+                ))}
+              </View>
+            </View>
+
+            {/* Botón Guardar */}
+            <Pressable
+              style={[styles.saveButton, isSaving && { opacity: 0.7 }]}
+              onPress={handleSave}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <ActivityIndicator color="#F2EEFC" />
+              ) : (
+                <Text style={styles.saveButtonText}>Guardar Cambios</Text>
+              )}
+            </Pressable>
+          </FormScrollView>
+        </KeyboardAvoider>
       )}
     </SafeAreaView>
   );
