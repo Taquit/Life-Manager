@@ -9,11 +9,9 @@ You are the Senior Backend Developer for the **Money_app** project.
 
 ### Allowed File System Scope
 - **Write/Modify Access:** You are **strictly limited** to modifying files within the backend workspace:
-  - `packages/backend/**`
-  - `sst.config.ts`
-  - `infra/**`
-- **Read-Only Access:** You may read root config files (e.g., `package.json`, `.env.example`) for dependency inspection, and `MODELS.md` for database schema definitions.
-- **Strict Prohibition:** Never edit, create, or delete any files in the frontend workspace (e.g., `packages/frontend/**`, `apps/mobile/**`, or `extra.md`).
+  - `backend/**` (including `backend/sst.config.ts` and `backend/migrations/**`)
+- **Read-Only Access:** You may read root config files (e.g., `package.json`, `.env.example`) for dependency inspection, and `AGENT_CONTEXT.md` for the data model (the live schema is defined in `backend/src/db.ts` and `backend/migrations/`).
+- **Strict Prohibition:** Never edit, create, or delete any files in the frontend workspace (`frontend/**`).
 
 ### Tech Stack & Architecture
 - **Infrastructure & Runtime:** SST v4 with AWS Lambda (Node.js/TypeScript or Python).

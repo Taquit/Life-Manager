@@ -1,35 +1,34 @@
 # Money_app — Agent Context & Master Guide
 
-This document serves as the comprehensive context reference for autonomous agents, subagents, and developers working in the **Money_app** (Life-Manager) repository.
+Context reference for agents, subagents and developers working in the **Money_app** (Life-Manager) repository. The multi-agent protocol lives in `AGENTS.MD`.
 
 ---
 
 ## 1. Project Overview
 
-**Money_app** is a full-stack personal finance application designed for tracking personal expenses and income, managing debit and credit cards (including billing cycles and payment dates), organizing categories, tracking upcoming recurring bills/services, and generating financial analytics.
+**Money_app** is a full-stack personal finance app: expenses and income, debit and credit cards (cut-off and payment days), categories with optional monthly budgets, recurring services/bills to pay, and monthly reports.
 
-### Key Differentiating Feature
-* **Automated Transaction Capture via Google Pay**:
-  When a user transacts with a card marked as linked to Google Pay (`vinculada_google_pay = true`), the system records transactions automatically with origin `automático_google_pay` (differentiated in the UI by a contactless badge). Manual transactions (`origen = manual`) are recorded via standard forms for cash, bank transfers, and non-automated expenses.
+### Key Differentiating Feature: automatic capture
+The Android app listens to payment notifications (Google Pay / banking apps) through `react-native-android-notification-listener`, parses the amount and merchant (`frontend/src/services/notiProcesor.ts`), deduplicates them (`notiDeduplicator.ts`) and posts them to the backend. Requests that fail offline are queued and retried (`offlineQueue.ts`). Automatic transactions are stored with `is_auto = true` and an `origin` such as `automático_google_pay`; manual ones use `origin = manual`.
 
 ---
 
 ## 2. Technology Stack & Infrastructure
 
 ### Backend (`/backend`)
-* **Framework / Orchestration**: SST v4 (Serverless Stack).
-* **Cloud Infrastructure**: AWS Lambda handlers fronted by AWS API Gateway V2.
-* **Language & Runtime**: Node.js / TypeScript.
-* **Database**: PostgreSQL (hosted on Supabase, connected via native `pg` client).
-* **Security & Auth**: JWT (`jsonwebtoken`) for session verification, `bcryptjs` for password hashing, and SST Secrets (`DATABASE_URL`, `JWT_SECRET`).
+* **Orchestration**: SST v4. A single Lambda (`src/index.handler`) behind API Gateway V2 (`$default` route).
+* **HTTP framework**: Hono (`backend/src/index.ts` mounts the routers in `backend/src/routes/`).
+* **Language**: Node.js / TypeScript.
+* **Database**: PostgreSQL on Supabase via the native `pg` client (`backend/src/db.ts`).
+* **Auth**: short-lived JWT access token (15 min, carries `token_version`) plus a rotating refresh token (90 days, stored hashed in `refresh_tokens`, reuse revokes the whole family). Passwords hashed with `bcryptjs`.
+* **Email**: Gmail SMTP via `backend/src/mailer.ts` for password recovery codes.
+* **SST Secrets**: `DATABASE_URL`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`.
 
-### Frontend (`/frontend`) & Design System Specs (`extra.md`)
-* **Target Platform**: Mobile (Android).
-* **Styling & Architecture Guide**: Android Jetpack Compose + Material 3 or React Native / Expo.
-* **Theme**: Dark Neon aesthetic with curated HSL-tailored colors.
-* **Typography**:
-  * Display / Headers / Balances: **Sora** (weights 400, 600, 700). Tabular figures for numbers.
-  * Body / Captions / UI: **Manrope** (weights 400, 500, 600, 700).
+### Frontend (`/frontend`)
+* **Platform**: Android (React Native + Expo, Expo Router with file-based routes in `frontend/src/app`). Read `frontend/AGENTS.md` before writing code.
+* **Networking**: `axios` client in `frontend/src/services/api.ts` (attaches the access token and refreshes it on 401).
+* **Session storage**: `expo-secure-store` / AsyncStorage (`frontend/src/services/storage.ts`), auth state in `frontend/src/context/AuthContext.tsx`.
+* **Design tokens**: `frontend/src/constants/theme.ts` (`ThemeTokens`, `Radii`). Use the tokens instead of hard-coded colors.
 
 ---
 
@@ -37,175 +36,114 @@ This document serves as the comprehensive context reference for autonomous agent
 
 ```text
 Money_app/
-├── .agents/                    # Subagent definitions
-│   └── agents/
-│       ├── backend-dev.md      # Backend specialist subagent
-│       ├── compilador.md       # Build and compilation specialist subagent
-│       ├── contract-reviewer.md# Contract audit subagent
-│       └── frontend-dev.md     # Frontend specialist subagent
-├── backend/                    # SST v4 Backend project
-│   ├── sst.config.ts           # Infrastructure & API Gateway route declarations
-│   ├── package.json
-│   ├── tsconfig.json
+├── .agents/agents/             # Subagent definitions (backend-dev, frontend-dev, contract-reviewer, compilador)
+├── backend/
+│   ├── sst.config.ts           # Secrets, API Gateway and Lambda
+│   ├── migrations/             # Manual SQL migrations (run in the Supabase SQL editor)
 │   └── src/
-│       ├── card/               # Card CRUD and query handlers
-│       ├── category/           # Category CRUD and query handlers
-│       ├── transactions/       # Transaction CRUD and query handlers
-│       ├── user/               # User registration, login, and profile handlers
-│       └── utils/              # Shared database connection & response helpers
-├── frontend/                   # Frontend workspace
-├── AGENTS.MD                   # Multi-agent coordination protocol & boundaries
-├── AGENT_CONTEXT.md            # Master context document (this file)
-├── MODELS.MD                   # Data models and contract specifications
-├── README.md                   # Project intro and execution guide
-└── extra.md                    # Detailed UI design and screen specifications
+│       ├── index.ts            # Hono app, route mounting, /health and /summary
+│       ├── db.ts               # pg pool, table discovery and idempotent schema setup
+│       ├── sessions.ts         # Refresh token issue / rotation / revocation
+│       ├── mailer.ts           # SMTP mail sending
+│       ├── middleware/auth.ts  # JWT access token sign / verify
+│       ├── routes/             # user, passwordReset, transactions, cards, categories, services
+│       └── types/              # DTOs
+├── frontend/
+│   ├── AGENTS.md               # Expo version notes for agents
+│   ├── index.js                # Entry point + headless notification listener
+│   └── src/
+│       ├── app/                # Screens: (auth), (tabs), profile, permissions
+│       ├── components/
+│       ├── constants/theme.ts  # Design tokens
+│       ├── context/            # AuthContext
+│       ├── services/           # api, storage, notiProcesor, notiDeduplicator, offlineQueue
+│       └── types/
+├── AGENTS.MD                   # Multi-agent protocol & boundaries
+├── AGENT_CONTEXT.md            # This file
+└── README.md                   # Project intro and setup
 ```
 
 ---
 
-## 4. Backend Endpoints & Routing
+## 4. Backend Endpoints
 
-Declared in `backend/sst.config.ts`:
+All routes are served by the Hono app in `backend/src/index.ts`. Plural aliases (`/transaction`, `/cards`, `/categories`, `/services`) point to the same routers. Everything except register, login, refresh, forgot/reset password and `/health` requires `Authorization: Bearer <accessToken>`. Update and delete routes accept the id as `/:id` or in the body.
 
-### Authentication & Users (`/user`)
-* `POST /user` — Register new user account.
-* `POST /user/login` — Authenticate user and return JWT.
-* `POST /user/forgot-password` — Email a 6-digit recovery code (`{ email }`). Same response whether or not the account exists.
-* `POST /user/reset-password` — Set a new password with the code (`{ email, code, password }`). Revokes every open session (`users.token_version`).
-* `GET /user` — Retrieve current authenticated user profile.
-* `PUT /user` — Update user details.
-* `DELETE /user` — Delete user account.
+### Users & sessions (`/user`)
+* `POST /user` — Register.
+* `POST /user/login` — Returns access token + refresh token.
+* `POST /user/refresh` — Rotates the refresh token and returns a new pair.
+* `POST /user/logout` — Revokes the refresh token.
+* `POST /user/forgot-password` — Emails a 6-digit code (`{ email }`). Same response whether or not the account exists.
+* `POST /user/reset-password` — `{ email, code, password }`. Bumps `users.token_version`, closing every open session.
+* `GET /user` (also `/user/me`, `/user/profile`) — Current profile.
+* `PUT /user` — Update profile / change password (also revokes other sessions).
+* `DELETE /user` — Delete account.
 
 ### Transactions (`/transactions`)
-* `GET /transactions` — Fetch transactions with support for filters (date range, type, category).
-* `POST /transactions` — Create a new transaction (manual or Google Pay).
-* `PUT /transactions` — Update an existing transaction.
-* `DELETE /transactions` — Remove a transaction.
+* `GET /transactions` — List with filters (date range, type, category).
+* `GET /transactions/summary` — Monthly summary (also `GET /summary`).
+* `GET /transactions/:id`
+* `POST /transactions` — Manual transaction.
+* `POST /transactions/auto` — Automatic transaction from a parsed notification (deduplicated).
+* `POST /transactions/google-pay` — Google Pay transaction matched by card last 4 digits (deduplicated).
+* `PUT /transactions/:id`, `DELETE /transactions/:id`
 
 ### Cards (`/card`)
-* `GET /card` — Retrieve all cards for authenticated user.
-* `GET /card/by_l4` — Retrieve card matching the last 4 digits (used by payment integration).
-* `POST /card` — Register a new card.
-* `PUT /card` — Update card details (cutoff date, payment date, limit, Google Pay flag).
-* `DELETE /card` — Remove card.
+* `GET /card`, `GET /card/:id`, `GET /card/by_l4` (match by last 4 digits)
+* `POST /card`, `PUT /card/:id`, `DELETE /card/:id`
 
 ### Categories (`/category`)
-* `GET /category` — Retrieve categories (expense and income).
-* `POST /category` — Create custom category.
-* `PUT /category` — Update category name, color, or icon.
-* `DELETE /category` — Delete custom category.
+* `GET /category`, `POST /category`, `PUT /category/:id`, `DELETE /category/:id`
+
+### Services / bills (`/service`)
+* `GET /service`, `GET /service/:id`, `POST /service`
+* `PUT /service/:id/pay` — Mark as paid (registers the expense).
+* `PUT /service/:id`, `DELETE /service/:id`
 
 ---
 
-## 5. Domain Models & Data Structures
+## 5. Data Model
 
-### 1. User (`usuario`)
-* `id` (UUID / Integer, Primary Key)
-* `nombre` (String)
-* `email` (String, Unique)
-* `metodo_auth` (`email_password` | `google`)
-* `hash_password` (String, Nullable for third-party auth)
-* `fecha_registro` (Timestamp)
+The live schema is defined in code: `backend/src/db.ts` creates/extends tables idempotently on cold start, and `backend/migrations/` holds manual migrations. `db.ts` resolves the actual table names (e.g. `"Card"` / `card` / `cards`), so do not hard-code them.
 
-### 2. Card (`tarjeta`)
-* `id` (UUID / Integer, Primary Key)
-* `usuario_id` (Foreign Key -> User)
-* `banco` (String, e.g., BBVA, Santander, Nu)
-* `tipo` (`debito` | `credito`)
-* `ultimos_4` (String, 4 digits)
-* `color_acento` (Hex string)
-* `vinculada_google_pay` (Boolean)
-* `dia_corte` (Integer, 1-31, applicable to credit)
-* `dia_pago` (Integer, 1-31, payment due date)
-* `limite` (Decimal / Numeric, credit limit)
+* **users** — `id` uuid, `name`, `email` (unique), `password` (bcrypt hash), `token_version` int.
+* **refresh_tokens** — `id`, `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at`, `replaced_by`, `created_at`.
+* **password_resets** — `user_id` (PK), `code_hash`, `expires_at`, `attempts`, `sent_at`, `sent_count`, `window_start`.
+* **Card** — `id`, `user_id`, `alias`, `banco`, `type` (`debito` | `credito`), `last_4`, `color`, `linked_google` bool, `cut_day`, `pay_day`.
+* **Category** — `id`, `user_id`, `name`, `type` (`gasto` | `ingreso`), `color`, `icon`, `budget` (monthly, optional).
+* **Transaction** — `id`, `user_id`, `category_id`, `card_id`, `type` (`gasto` | `ingreso`), `amount`, `date`, `title`, `note`, `origin` (`manual` | `automático_...`), `is_auto` bool.
+* **Service** — `id`, `user_id`, `category_id`, `name`, `amount`, `due_date`, `state` (`pendiente` | `pagado` | `vencido`), `pay_day`.
 
-### 3. Category (`categoria`)
-* `id` (UUID / Integer, Primary Key)
-* `usuario_id` (Foreign Key -> User, Nullable for default system categories)
-* `nombre` (String, e.g., Alimentación, Transporte, Servicios, Entretenimiento, Salud, Hogar, Compras, Nómina, Freelance, Otros)
-* `tipo` (`gasto` | `ingreso`)
-* `color` (Hex string)
-* `icono` (Identifier / SVG path key)
+Deleting a category or card keeps its transactions/services with a null reference (`ON DELETE SET NULL`); deleting a user cascades to their data.
 
-### 4. Transaction (`transaccion`)
-* `id` (UUID / Integer, Primary Key)
-* `usuario_id` (Foreign Key -> User)
-* `tipo` (`gasto` | `ingreso`)
-* `monto` (Decimal / Numeric)
-* `categoria_id` (Foreign Key -> Category)
-* `tarjeta_id` (Foreign Key -> Card, Nullable)
-* `fecha` (Timestamp / Date)
-* `nota` (Text, Optional)
-* `origen` (`manual` | `automático_google_pay`)
-
-### 5. Bill / Upcoming Service (`servicio_a_pagar`)
-* `id` (UUID / Integer, Primary Key)
-* `usuario_id` (Foreign Key -> User)
-* `nombre` (String, e.g., Internet, Electricidad, Streaming)
-* `categoria_id` (Foreign Key -> Category)
-* `monto` (Decimal / Numeric)
-* `fecha_vencimiento` (Date)
-* `estado` (`pendiente` | `pagado` | `vencido`)
-* `fecha_pago` (Date, Nullable)
-
-### 6. Monthly Summary (Calculated View)
-* `mes` (Year-Month)
-* `ingresos_total` (Sum of income)
-* `gastos_total` (Sum of expenses)
-* `balance_neto` (`ingresos_total - gastos_total`)
-* Breakdown by category with percentage distribution
+API JSON uses `camelCase` (e.g. `last4`, `linkedGoogle`, `cutDay`, `categoryId`); the mapping lives in each router. Frontend types are in `frontend/src/types/index.ts`.
 
 ---
 
-## 6. Design System Tokens (from `extra.md`)
+## 6. Design System
 
-* **Base**:
-  * Background: `#0D0B1A`
-  * Surface: `#17142B`
-  * Surface Track: `#241F42`
-  * Subtle Border: `#2E2757`
-  * Primary Text: `#F2EEFC`
-  * Secondary Text: `#B4A9E0`
-  * Tertiary Text: `#8A7FBD`
-  * Placeholder: `#6E6494`
-* **Brand Accent**:
-  * Brand Fill: `#7C3AED`
-  * Brand Text: `#B84FFF`
-  * Deep Hero Surface: `#26134D` / `#20103F`
-  * Brand Soft Text: `#C7A9FF`
-* **Semantics**:
-  * Income Text / Fill: `#39FFC4` / `#0FAE7C`
-  * Expense Text / Fill: `#FF5C7A` / `#D6294B`
-  * Pending Status: `#FFC94D` (Text), `#3A2B12` (Background)
-  * Paid Status: `#0F3324` (Background)
-  * Overdue Status: `#3A0F1A` (Background)
+Tokens live in `frontend/src/constants/theme.ts` (`ThemeTokens`, `Radii`, `Fonts`). On `dev` / `main` the theme is a dark neon palette (background `#0D0B1A`, brand `#7C3AED`, income `#39FFC4`, expense `#FF5C7A`). This `ml-version` branch keeps the same app with a light My Melody palette (pink `#E75A94`, white background); `frontend/src/constants/theme.ts` holds those tokens and `docs/mymelody-design-system.md` describes the full design system.
 
 ---
 
 ## 7. Multi-Agent Development Workflow & Rules
 
-All autonomous and subagent operations adhere to the protocol in `AGENTS.MD`:
+All agent operations follow `AGENTS.MD`:
 
 ### Agent Roles and Scopes
-1. **`@backend-dev`**:
-   * Permitted: `backend/**`, `sst.config.ts`, `migrations/**`.
-   * Prohibited: Any frontend files, `extra.md`.
-   * Responsible for AWS Lambda handlers, SST configuration, PostgreSQL queries, and API contracts.
-2. **`@frontend-dev`**:
-   * Permitted: `frontend/**`.
-   * Prohibited: Backend source, database migrations, SST configs.
-   * Responsible for UI components, state management, and consuming backend endpoints according to `extra.md`.
-3. **`@contract-reviewer`**:
-   * Read-only across entire repository.
-   * Responsible for auditing DTOs, endpoint signatures, casing consistency, and field nullability.
+1. **`@backend-dev`** — writes `backend/**`; never `frontend/**`. AWS Lambda handlers, SST config, PostgreSQL queries and API contracts.
+2. **`@frontend-dev`** — writes `frontend/**`; never backend source, migrations or SST config. UI, state and API consumption.
+3. **`@contract-reviewer`** — read-only. Audits DTOs, endpoint signatures, casing and nullability.
+4. **`@compilador`** — builds and packaging; delegates source errors to the other agents.
 
 ### Development Lifecycle
-1. **Step 1 — Backend & Contract**: `@backend-dev` creates/updates endpoints, schemas, and DTOs using `camelCase` keys.
-2. **Step 2 — Client Integration**: `@frontend-dev` builds or updates UI components to match API responses and design specs.
-3. **Step 3 — Contract Audit**: `@contract-reviewer` validates parity between backend responses and frontend consumption.
+1. **Backend & Contract**: `@backend-dev` creates/updates endpoints, schema and DTOs using `camelCase` keys.
+2. **Client Integration**: `@frontend-dev` updates the UI to match the API responses.
+3. **Contract Audit**: `@contract-reviewer` validates parity between backend responses and frontend consumption.
 
 ### Critical Safety Guardrails
-* **No Autonomous Cloud Deployments**: Never execute `sst deploy`, `npx sst deploy`, or `sst remove` without explicit confirmation from the user.
-* **No Destructive Database Commands**: Never execute `DROP`, `TRUNCATE`, or destructive data loss scripts without explicit user review and approval.
-* **Environment Protection**: Never view, read, or edit `.env` files.
-* **Style Guidelines**: Do not use emojis in code, comments, or agent responses.
+* **No Autonomous Cloud Deployments**: Never run `sst deploy`, `npx sst deploy` or `sst remove` without explicit user confirmation.
+* **No Destructive Database Commands**: Never run `DROP`, `TRUNCATE` or data-loss scripts without explicit user review and approval.
+* **Environment Protection**: Never view, read or edit `.env` files.
+* **Style Guidelines**: Do not use emojis in code, comments or agent responses.

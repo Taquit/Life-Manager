@@ -10,8 +10,8 @@ To prevent conflicting edits and maintain clean domain separation, agents must s
 
 | Agent | Allowed Write Paths | Read-Only Paths | Prohibited Write Paths |
 |---|---|---|---|
-| **`@backend-dev`** | `packages/backend/**`, `infra/**`, `sst.config.ts`, `migrations/**` | Root configs, types, shared specs | Any frontend or client directory (`packages/frontend/**`, `apps/**`, `extra.md`) |
-| **`@frontend-dev`** | `packages/frontend/**` (or app root per `extra.md`) | Backend contracts, shared types, `extra.md` | Any backend, database, infra, or SST configuration files |
+| **`@backend-dev`** | `backend/**` (incl. `backend/sst.config.ts`, `backend/migrations/**`) | Root configs, `AGENT_CONTEXT.md` | `frontend/**` |
+| **`@frontend-dev`** | `frontend/**` | Backend contracts, `AGENT_CONTEXT.md` | `backend/**` (source, migrations, SST config) |
 | **`@contract-reviewer`** | *None (Read-Only)* | Entire repository | All files across the repository |
 | **`@compilador`** | Build configs, gradle configs, packaging scripts, root APK copy | Entire repository (for build execution) | Application source code (`src/**`), `.env` files |
 
@@ -20,7 +20,7 @@ To prevent conflicting edits and maintain clean domain separation, agents must s
 ## 2. Agent Roster
 
 - **`@backend-dev`** (`.agents/agents/backend-dev.md`): Senior Backend Developer handling SST v4 infrastructure, AWS Lambda handlers, PostgreSQL persistence, and API contract design.
-- **`@frontend-dev`** (`.agents/agents/frontend-dev.md`): Senior Frontend Developer handling views, state management, client validation, and API consumption per guidelines in `extra.md`.
+- **`@frontend-dev`** (`.agents/agents/frontend-dev.md`): Senior Frontend Developer handling views, state management, client validation, and API consumption following `AGENT_CONTEXT.md` and the tokens in `frontend/src/constants/theme.ts`.
 - **`@contract-reviewer`** (`.agents/agents/contract-reviewer.md`): Quality and Integration Gatekeeper auditing DTO parity, JSON casing consistency, HTTP signatures, and type alignment.
 - **`@compilador`** (`.agents/agents/compilador.md`): Build & Compilation Specialist handling frontend and backend build execution, resolving environment/dependency errors autonomously, and delegating source code errors to `@frontend-dev` or `@backend-dev`.
 
@@ -38,7 +38,7 @@ Every full-stack feature or API alteration must follow this 3-stage lifecycle:
 
 ### Step 2: Client Integration (`@frontend-dev`)
 1. Consult the contracts established by `@backend-dev`.
-2. Inspect `extra.md` to ensure design, styling, and state management conventions are respected.
+2. Use the design tokens in `frontend/src/constants/theme.ts` and follow `frontend/AGENTS.md` (Expo version notes).
 3. Implement the UI components, network clients, and serialization models using matching property names.
 4. Handle loading, optimistic updates, and API error states gracefully.
 

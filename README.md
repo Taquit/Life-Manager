@@ -1,49 +1,56 @@
 # Gestor de Dinero (Life-Manager)
 
-Una aplicación Full-Stack para la gestión de finanzas personales, control de gastos, administración de tarjetas y categorización de transacciones.
+Aplicación full-stack para finanzas personales: gastos e ingresos, tarjetas de débito y crédito, categorías con presupuesto, servicios por pagar y reportes mensuales. En Android registra sola los pagos leyendo las notificaciones de Google Pay y de las apps del banco.
 
-## Arquitectura del Proyecto
+## Estructura
 
-El proyecto está dividido en dos partes principales:
+| Carpeta | Contenido |
+|---|---|
+| `frontend/` | App móvil en React Native + Expo (Expo Router). |
+| `backend/` | API serverless en AWS (SST v4, Lambda + API Gateway, Hono) con PostgreSQL en Supabase. |
+| `.agents/agents/` | Definiciones de los subagentes de desarrollo. |
 
-### 1. Frontend (`/double_m_react`)
-Aplicación móvil desarrollada con **React Native** utilizando el ecosistema de **Expo**.
-* **Framework:** React Native + Expo (incluyendo `expo-router` para navegación).
-* **Consumo de API:** `axios`.
-* **Características especiales:** Integración de notificaciones push, `react-native-android-notification-listener` (posiblemente para leer notificaciones bancarias de forma automática).
-* **Gestión de estado/Almacenamiento:** `@react-native-async-storage/async-storage` y `expo-secure-store`.
+Documentación:
+- [`AGENT_CONTEXT.md`](AGENT_CONTEXT.md): arquitectura, endpoints, modelo de datos y diseño.
+- [`AGENTS.MD`](AGENTS.MD): protocolo y límites de los agentes.
+- [`frontend/AGENTS.md`](frontend/AGENTS.md): notas de versión de Expo para agentes.
+- [`docs/mymelody-design-system.md`](docs/mymelody-design-system.md): paleta y componentes de la estética My Melody (tokens en `frontend/src/constants/theme.ts`).
 
-### 2. Backend (`/backend`)
-Arquitectura *Serverless* (sin servidor) alojada en AWS y gestionada con **SST (Serverless Stack) v4**.
-* **Lenguaje:** TypeScript / Node.js.
-* **Infraestructura:** AWS Lambda + API Gateway V2.
-* **Base de Datos:** PostgreSQL (alojada en Supabase, conectada mediante el driver nativo `pg`).
-* **Autenticación:** JWT (`jsonwebtoken`) y `bcryptjs` para contraseñas.
-* **Entidades principales:** Usuarios (`user`), Transacciones (`transactions`), Categorías (`category`) y Tarjetas (`card`, incluye búsqueda por últimos 4 dígitos).
+## Requisitos
 
-## Requisitos Previos
-* [Node.js](https://nodejs.org/)
-* [AWS CLI](https://aws.amazon.com/cli/) configurado (para el backend)
-* [Expo CLI](https://docs.expo.dev/) (para el frontend)
+- [Node.js](https://nodejs.org/)
+- [AWS CLI](https://aws.amazon.com/cli/) configurado (backend)
+- Android Studio o un dispositivo Android (frontend)
 
-## Instalación y Ejecución
+## Backend
 
-**Para el Backend:**
 ```bash
 cd backend
 npm install
-# Cuenta de Gmail que envia los codigos de recuperacion de contraseña
-# (SMTP_PASSWORD es una contraseña de aplicacion, no la de la cuenta)
+# Secretos de SST (una vez por stage)
+npx sst secret set DATABASE_URL "postgresql://..."
+npx sst secret set JWT_SECRET "..."
+# Cuenta de Gmail que envía los códigos de recuperación de contraseña
+# (SMTP_PASSWORD es una contraseña de aplicación, no la de la cuenta)
 npx sst secret set SMTP_USER tu_cuenta@gmail.com
 npx sst secret set SMTP_PASSWORD
-# Para ejecutar en desarrollo con SST
+# Desarrollo
 npx sst dev
 ```
 
-**Para el Frontend:**
+Las migraciones manuales están en `backend/migrations/` y se ejecutan en el SQL Editor de Supabase.
+
+## Frontend
+
 ```bash
-cd double_m_react
+cd frontend
 npm install
-# Para iniciar el servidor de Expo
-npm start
+npx expo start          # servidor de desarrollo
+npx expo run:android    # build nativa (necesaria para leer notificaciones)
 ```
+
+## Ramas
+
+- `dev`: desarrollo, tema oscuro neón.
+- `main`: versión estable.
+- `ml-version`: la misma app con estética My Melody.
